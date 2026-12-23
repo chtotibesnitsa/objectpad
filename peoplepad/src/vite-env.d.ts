@@ -8,6 +8,4 @@ interface ImportMetaEnv {
   readonly VITE_PP_SEED?: string;
   /** Handles featured on the call-out board of a no-backend preview build. */
   readonly VITE_PP_CALLOUTS?: string;
-  /** 'local' reads call-out pictures from files in the build instead of the network. */
-  readonly VITE_PP_AVATARS?: string;
 }

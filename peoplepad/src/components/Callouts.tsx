@@ -6,35 +6,28 @@ import { cleanHandle, validHandle, type Callout } from '@shared/types';
 import { useCallouts } from '@/lib/queries';
 import { useSession } from '@/lib/session';
 import { api, errorCode, errorText } from '@/lib/api';
-import { FRAMED, asset } from '@/lib/asset';
 import { xIntent } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { XLogo } from './ConnectDialog';
 import { ErrorNote, Spinner, useToast } from './ui';
 
 /**
- * A handle's public X picture. The build bakes the featured handles' pictures into /callouts; anyone else's is asked
- * for at view time; and when neither answers, the tile shows the handle's first letter.
+ * A call-out tile carries the handle and nothing else: no picture of the person, no likeness, no coin. Their face
+ * appears here only after they sign in with X and tokenize themself.
  */
-const sources = (handle: string): string[] => [asset(`callouts/${handle.toLowerCase()}.jpg`), ...(FRAMED ? [] : [`https://unavatar.io/x/${encodeURIComponent(handle)}?fallback=false`])];
 const TONES = ['#FFD9CC', '#D6E4FF', '#DDF3E4', '#F3E3FF', '#FFF0C2', '#E3E3DF'];
 
-function Face({ handle }: { handle: string }) {
-  const list = sources(handle); const [at, setAt] = useState<number>(0); const tone = TONES[[...handle].reduce((n, c) => n + c.charCodeAt(0), 0) % TONES.length];
-  return (
-    <span className="dots relative flex size-full items-start justify-center overflow-hidden pt-[16%] text-[96px] leading-none text-ink/80" style={{ background: tone }}>
-      {handle.replace(/_/g, '').slice(0, 1).toUpperCase()}
-      {at < list.length && <img key={at} src={list[at]} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setAt(at + 1)} className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]" />}
-    </span>
-  );
+function Seat({ handle }: { handle: string }) {
+  const tone = TONES[[...handle].reduce((n, c) => n + c.charCodeAt(0), 0) % TONES.length];
+  return <span className="dots flex size-full items-start justify-center overflow-hidden pt-[13%] text-[112px] leading-none text-ink/85 sm:text-[128px]" style={{ background: tone }} aria-hidden>{handle.replace(/_/g, '').slice(0, 1).toUpperCase()}</span>;
 }
 
 function Card({ c, mine, onCall, busy }: { c: Callout; mine: boolean; onCall: (handle: string) => void; busy: boolean }) {
   const url = typeof window === 'undefined' ? '' : window.location.origin;
   return (
     <li className="group relative overflow-hidden rounded-[24px] bg-mist shadow-card">
-      <div className="relative aspect-[4/5]">
-        <Face handle={c.handle} />
+      <div className="relative aspect-[4/4.4]">
+        <Seat handle={c.handle} />
         <span className="lg-dark readout absolute left-2.5 top-2.5 flex items-center gap-1.5 rounded-full px-2.5 py-1.5 !text-[10px]"><i className={cn('size-1.5 rounded-full', c.state === 'joined' ? 'live-dot bg-[#3DDC97]' : 'bg-signal')} />{c.state === 'joined' ? 'Live' : 'Not here yet'}</span>
         {c.callers > 0 && <span className="lg-dark absolute right-2.5 top-2.5 flex items-baseline gap-1 rounded-full px-2.5 py-1"><b className="dots text-[18px] leading-none">{c.callers.toLocaleString('en-US')}</b><span className="readout !text-[9px] text-white/75">{c.callers === 1 ? 'call' : 'calls'}</span></span>}
         <div className="lg-dark sheen absolute inset-x-2 bottom-2 rounded-[18px] p-3 sm:inset-x-2.5 sm:bottom-2.5 sm:p-3.5">
@@ -97,7 +90,7 @@ export function Callouts({ className, lead }: { className?: string; lead?: React
         <ul className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {items.map(c => <Card key={c.handle} c={c} mine={!!myHandle && myHandle === c.handle.toLowerCase()} onCall={h => void call(h)} busy={busy} />)}
           <li>
-            <button type="button" onClick={() => { input.current?.focus(); input.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }} className="press flex aspect-[4/5] w-full flex-col items-center justify-center gap-3 rounded-[24px] border-2 border-dashed border-ink/20 p-4 text-center transition-colors hover:border-ink">
+            <button type="button" onClick={() => { input.current?.focus(); input.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }} className="press flex aspect-[4/4.4] w-full flex-col items-center justify-center gap-3 rounded-[24px] border-2 border-dashed border-ink/20 p-4 text-center transition-colors hover:border-ink">
               <span className="flex size-14 items-center justify-center rounded-full bg-ink text-white"><AtSign className="size-6" /></span>
               <span className="text-[17px] font-bold leading-tight">Who is missing?</span>
               <span className="readout text-ink/65">Call out any handle</span>

@@ -84,7 +84,7 @@ Recommended:
 | `PP_SPONSOR_SOL` | SOL sent per person. Default 0.03, limited to 0.005 to 0.2. |
 | `PP_SPONSORS_PER_DAY` | Daily cap on treasury-paid launches. Default 50. |
 | `PP_CALLOUTS` | Comma list of X handles shown on the call-out board before anyone calls them, for example `handle_one,handle_two`. A call-out is a handle and a count only. |
-| `VITE_PP_LOCAL`, `VITE_PP_SEED`, `VITE_PP_CALLOUTS` | Build settings for a preview with no backend: `VITE_PP_LOCAL=1` runs the API in the browser tab, `VITE_PP_SEED=0` leaves the sample people out, and `VITE_PP_CALLOUTS` is the comma list of featured handles. The build saves their public X pictures into `public/callouts/` (`scripts/fetch-avatars.mjs`). |
+| `VITE_PP_LOCAL`, `VITE_PP_SEED`, `VITE_PP_CALLOUTS` | Build settings for a preview with no backend: `VITE_PP_LOCAL=1` runs the API in the browser tab, `VITE_PP_SEED=0` leaves the sample people out, and `VITE_PP_CALLOUTS` is the comma list of featured handles. Call-outs show the handle only, never a picture. |
 | `PP_SESSION_SECRET` | 32+ random characters. If unset, one is generated and stored in the database. |
 | `PP_OPERATORS` | Comma-separated wallet addresses allowed to read reports and hide pages. |
 | `PP_COIN_MINT`, `PP_COIN_SYMBOL`, `PP_X_URL` | The PeoplePad coin and X account, shown in the header and footer. |

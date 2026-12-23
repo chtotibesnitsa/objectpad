@@ -151,7 +151,7 @@ function CalledOut() {
       <Callouts lead={<>
         <p className="readout text-ink/65">Not tokenized yet · seats open</p>
         <h2 className="editorial-title mt-3">Called out</h2>
-        <p className="mt-3 max-w-[560px] text-[17px] font-medium leading-snug text-ink/75">Name anyone on X. Nothing of theirs exists here until they verify with X. Then the seat, the coin and every fee are theirs.</p>
+        <p className="mt-3 max-w-[560px] text-[17px] font-medium leading-snug text-ink/75">Name anyone on X. A call-out is a handle and a count: no picture, no 3D, no coin until they verify with X. Then the seat and every fee are theirs.</p>
       </>} />
     </section>
   );

@@ -6,4 +6,3 @@ dist
 .DS_Store
 supabase/functions/pp/index.js
 dist-frame
-public/callouts/
