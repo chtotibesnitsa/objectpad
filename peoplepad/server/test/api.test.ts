@@ -5,6 +5,8 @@ import { createApp } from '../core/app.ts';
 import { memoryStore } from '../adapters/memory.ts';
 import { b58, b64, cleanJpeg, isAddress, unb58 } from '../core/util.ts';
 import { shareholders, slugify, tickerOf } from '../shared/types.ts';
+import { seedPreview } from '../core/seed.ts';
+import { previewUrl, simCandles } from '../core/sim.ts';
 
 const FACE = new Uint8Array(readFileSync(new URL('./fixtures/face.jpg', import.meta.url)));
 const ORIGIN = 'http://localhost:8090';
@@ -36,7 +38,7 @@ function client(env: Record<string, string> = {}) {
 }
 
 test('pure rules', () => {
-  assert.equal(tickerOf('Aleks'), 'ALEKS'); assert.equal(tickerOf('Maria Garcia Lopez'), 'MARIA'); assert.equal(tickerOf('Bartholomew Jones'), 'BJ'); assert.equal(tickerOf(''), 'YOU');
+  assert.equal(tickerOf('Dana'), 'DANA'); assert.equal(tickerOf('Maria Garcia Lopez'), 'MARIA'); assert.equal(tickerOf('Bartholomew Jones'), 'BJ'); assert.equal(tickerOf(''), 'YOU');
   assert.equal(slugify('  Jane  Doe! '), 'jane-doe');
   const a = b58(new Uint8Array(32).fill(1)); const l = b58(new Uint8Array(32).fill(2)); const pl = b58(new Uint8Array(32).fill(3));
   assert.equal(shareholders(a, { mode: 'self', launcherBps: 0 }, null, { wallet: null, bps: 0 }), null);
@@ -138,4 +140,28 @@ test('invites: only the invited X account can accept, and nothing exists before 
   assert.equal((await call('PATCH', '/me/person', { token: linked.token, body: { fee: { mode: 'split', launcherBps: 5000 } } })).data.error, 'BAD_REQUEST');
   // An X account can only belong to one profile.
   const taken = await xSignIn('satoshi', inviter.token); assert.equal(taken.error, 'X_TAKEN');
+});
+
+test('preview board: seeded people, simulated quotes, and a role only from the allowed list', async () => {
+  const store = memoryStore(undefined, previewUrl); await seedPreview(store); await seedPreview(store);
+  const app = createApp(store, { PP_MOCK: '1' }); const get = async (path: string) => (await app(new Request(`${ORIGIN}/api${path}`))).json() as Promise<any>;
+  const board = await get('/people?limit=60');
+  assert.equal(board.people.length, 16, 'seeding twice must not double the board');
+  for (const p of board.people) {
+    assert.ok(p.role, 'every seeded person has a role'); assert.match(p.media.portrait.url, /^\/people\/\d\d\.jpg$/); assert.equal(p.coin.preview, true);
+    const q = board.quotes[p.slug]; assert.ok(q && q.capUsd > 0 && Number.isFinite(q.change24h) && q.spark.length === 24);
+  }
+  const one = await get(`/people/${board.people[0].slug}`); assert.equal(one.market.source, 'preview');
+  const candles = (await get(`/people/${board.people[0].slug}/candles`)).candles; assert.equal(candles.length, 288);
+  assert.deepEqual(simCandles('abc', 1_700_000_000_000), simCandles('abc', 1_700_000_000_000), 'the simulated series is a pure function of mint and time');
+
+  // A real (non-preview) server never invents a market.
+  const real = createApp(memoryStore(), {}); const empty = await (await real(new Request(`${ORIGIN}/api/people`))).json() as any;
+  assert.deepEqual(empty.people, []); assert.deepEqual(empty.quotes, {});
+
+  const c = client(); const me = await c.signIn(); await c.call('POST', '/me/person', { token: me.token });
+  assert.equal((await c.call('POST', '/me/person/consent', { token: me.token, body: { adult: true, self: true, likeness: true } })).status, 200);
+  assert.equal((await c.call('PATCH', '/me/person', { token: me.token, body: { role: 'wizard' } })).status, 400);
+  const ok = await c.call('PATCH', '/me/person', { token: me.token, body: { role: 'trader' } }); assert.equal(ok.status, 200); assert.equal(ok.data.role, 'trader');
+  assert.equal((await c.call('PATCH', '/me/person', { token: me.token, body: { role: null } })).data.role, null);
 });

@@ -52,8 +52,8 @@ export function ConnectDialog() {
         {preview && <WalletRow option={preview} busy={busy === 'preview'} disabled={!!busy} onClick={() => void pick(preview)} note="Preview only" icon={<FlaskConical className="size-5" />} line="A throwaway key made in this browser. No funds, no install." />}
         {!IS_MOBILE && missing.map(o => (
           <a key={o.id} href={o.install} target="_blank" rel="noreferrer" className="press flex items-center gap-3.5 rounded-[20px] p-3 shadow-[inset_0_0_0_1.5px_rgba(12,13,16,.1)] transition-colors hover:bg-white/60">
-            <span className="flex size-11 items-center justify-center rounded-[14px] font-display text-[18px] font-extrabold text-white opacity-80" style={{ background: WALLET_TINT[o.id] }}>{o.name[0]}</span>
-            <span className="flex-1 text-[15px] font-bold text-ink/70">{o.name}</span>
+            <span className="flex size-11 items-center justify-center rounded-[14px] font-display text-[18px] font-bold text-white opacity-80" style={{ background: WALLET_TINT[o.id] }}>{o.name[0]}</span>
+            <span className="flex-1 text-[15px] font-bold text-ink/75">{o.name}</span>
             <span className="spec !text-ink/65">Install</span><ArrowUpRight className="size-4 text-ink/65" />
           </a>
         ))}
@@ -77,7 +77,7 @@ export function ConnectDialog() {
 function WalletRow({ option, busy, disabled, onClick, note, icon, line }: { option: WalletOption; busy: boolean; disabled: boolean; onClick: () => void; note: string; icon?: React.ReactNode; line?: string }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} className="press raised lift flex w-full items-center gap-3.5 rounded-[20px] p-3 text-left">
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] font-display text-[18px] font-extrabold text-white" style={{ background: WALLET_TINT[option.id] }}>{icon ?? option.name[0]}</span>
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] font-display text-[18px] font-bold text-white" style={{ background: WALLET_TINT[option.id] }}>{icon ?? option.name[0]}</span>
       <span className="min-w-0 flex-1"><span className="block text-[15px] font-bold">{option.name}</span>{line && <span className="block text-[13px] font-medium leading-snug text-ink/75">{line}</span>}</span>
       {busy ? <Spinner /> : <span className="spec flex items-center gap-1.5 !text-ink/75"><i className="size-1.5 rounded-full bg-up" />{note}</span>}
     </button>

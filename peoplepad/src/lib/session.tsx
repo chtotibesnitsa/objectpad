@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Me, PersonDraft, Status } from '@shared/types';
-import { api, getToken, setToken } from './api';
+import { api, getToken, send, setToken } from './api';
+import { LOCAL } from './asset';
 import * as wallet from './wallet';
 
 interface Session {
@@ -37,7 +38,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setToken(out.token); client.setQueryData(ME_KEY, out.me); setWalletReady(true); return out.me;
   }, [client]);
   const signOut = useCallback(async () => { setToken(null); await wallet.disconnect(); client.setQueryData(ME_KEY, null); setWalletReady(false); }, [client]);
-  const signInWithX = useCallback(async (returnTo: string, previewHandle?: string) => { const { url } = await api<{ url: string }>('/auth/x/start', { body: { returnTo, handle: previewHandle } }); window.location.assign(url); }, []);
+  const signInWithX = useCallback(async (returnTo: string, previewHandle?: string) => {
+    const { url } = await api<{ url: string }>('/auth/x/start', { body: { returnTo, handle: previewHandle } });
+    if (!LOCAL) { window.location.assign(url); return; }
+    // Preview builds have no X to visit: finish the simulated sign-in in place.
+    const back = new URL(url); const res = await send(back.pathname.replace(/^\/api/, '') + back.search, { method: 'GET' });
+    const token = new URLSearchParams(new URL(res.headers.get('location') ?? 'https://x/').hash.slice(1)).get('token');
+    if (token) { setToken(token); await client.invalidateQueries({ queryKey: ME_KEY }); }
+  }, [client]);
   const refresh = useCallback(async () => { await client.invalidateQueries({ queryKey: ME_KEY }); }, [client]);
   const setPerson = useCallback((person: PersonDraft | null) => { client.setQueryData<Me | null>(ME_KEY, old => (old ? { ...old, person } : old)); }, [client]);
   const ensureWallet = useCallback(async () => {

@@ -36,7 +36,7 @@ export default function InviteAnswer() {
               <p className="lab">Invitation for @{data.handle}</p>
               <h1 className="display mt-4 text-[38px] sm:text-[46px]">{data.invitedBy} thinks you should tokenize yourself.</h1>
               {data.note && <blockquote className="sunk mt-5 rounded-[20px] px-5 py-4 text-[16px] font-semibold leading-relaxed text-ink/75">“{data.note}”</blockquote>}
-              <ul className="mt-6 grid gap-3 text-[15px] font-semibold text-ink/70">
+              <ul className="mt-6 grid gap-3 text-[15px] font-semibold text-ink/75">
                 <li className="flex gap-3"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-up" />Nothing about you exists here yet. No photo, no model, no coin.</li>
                 <li className="flex gap-3"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-up" />If you accept, you scan yourself and your own wallet creates the coin.</li>
                 <li className="flex gap-3"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-up" />{data.launcherBps > 0 ? `${data.invitedBy} asked for ${pct(data.launcherBps)} of your creator fees. You can lower it or turn it off.` : 'All creator fees are yours.'}</li>

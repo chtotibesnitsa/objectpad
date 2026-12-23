@@ -7,7 +7,7 @@ interface Row { doc: unknown; keys: Keys }
  * In-process store for local development and tests. Pass `persist` to keep documents and blobs across restarts
  * (the dev server writes them under .data/). Never used in production.
  */
-export function memoryStore(persist?: { load(): string | null; save(data: string): void }): Store {
+export function memoryStore(persist?: { load(): string | null; save(data: string): void }, publicUrl: (key: string) => string = key => `/media/${key}`): Store {
   const colls = new Map<string, Map<string, Row>>(); const blobs = new Map<string, Blob>(); const hits = new Map<string, { n: number; until: number }>();
   if (persist) {
     try {
@@ -44,6 +44,6 @@ export function memoryStore(persist?: { load(): string | null; save(data: string
     async blobPut(bucket: Bucket, key, bytes, contentType) { blobs.set(`${bucket}/${key}`, { bytes: bytes.slice(), contentType }); flush(); },
     async blobGet(bucket: Bucket, key) { return blobs.get(`${bucket}/${key}`) ?? null; },
     async blobDel(bucket: Bucket, key) { blobs.delete(`${bucket}/${key}`); flush(); },
-    publicUrl(key) { return `/media/${key}`; },
+    publicUrl,
   };
 }

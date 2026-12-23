@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { Check, Copy, Loader2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { copy } from '@/lib/format';
-import { useLiquid } from '@/hooks/use-liquid';
 
 /* Toasts ------------------------------------------------------------------------------------------------------------ */
 type Toast = { id: number; text: string; tone: 'ok' | 'error' };
@@ -22,7 +21,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 z-[90] md:bottom-5 flex flex-col items-center gap-2 px-4">
         {items.map(t => (
-          <div key={t.id} role={t.tone === 'error' ? 'alert' : 'status'} className="slide-in pointer-events-auto flex max-w-md items-center gap-3 rounded-full bg-ink py-2.5 pl-3 pr-5 text-[14px] font-semibold text-white shadow-[0_24px_50px_-20px_rgba(12,13,16,.7)]">
+          <div key={t.id} role={t.tone === 'error' ? 'alert' : 'status'} className="slide-in pointer-events-auto flex max-w-md items-center gap-3 rounded-full bg-ink py-2.5 pl-3 pr-5 text-[14px] font-semibold text-white shadow-pop">
             <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full', t.tone === 'error' ? 'bg-down' : 'bg-up')}>{t.tone === 'error' ? <X className="size-3.5" strokeWidth={3} /> : <Check className="size-3.5" strokeWidth={3} />}</span>
             {t.text}
           </div>
@@ -45,10 +44,10 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
   }, [open, onClose]);
   if (!open) return null;
   return createPortal(
-    <div className="page-enter fixed inset-0 z-[80] flex items-end justify-center bg-ink/35 p-3 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={panel} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className={cn('card-pop raised max-h-[92dvh] w-full overflow-y-auto rounded-[30px] p-5 outline-none sm:p-7', wide ? 'max-w-2xl' : 'max-w-md')}>
+    <div className="page-enter fixed inset-0 z-[80] flex items-end justify-center bg-ink/45 p-3 sm:items-center sm:p-6" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div ref={panel} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className={cn('card-pop max-h-[92dvh] w-full overflow-y-auto rounded-[28px] bg-white p-5 shadow-pop outline-none sm:p-7', wide ? 'max-w-2xl' : 'max-w-md')}>
         <div className="mb-5 flex items-start justify-between gap-4">
-          <h2 className="display text-[26px]">{title}</h2>
+          <h2 className="display text-[24px]">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="press sunk flex size-10 shrink-0 items-center justify-center rounded-full"><X className="size-4" /></button>
         </div>
         {children}
@@ -89,24 +88,28 @@ export function Avatar({ src, name, size = 44, className }: { src?: string | nul
   const [failed, setFailed] = useState<boolean>(false);
   const initials = useMemo(() => name.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase()).join('') || '·', [name]);
   const style: CSSProperties = { width: size, height: size };
-  if (src && !failed) return <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} style={style} className={cn('shrink-0 rounded-full object-cover shadow-[0_0_0_2px_#fff,0_6px_14px_-6px_rgba(28,52,120,.6)]', className)} />;
-  return <span aria-hidden style={{ ...style, fontSize: size * 0.36 }} className={cn('steel flex shrink-0 items-center justify-center rounded-full font-bold text-ink', className)}>{initials}</span>;
+  if (src && !failed) return <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} style={style} className={cn('shrink-0 rounded-full bg-mist object-cover', className)} />;
+  return <span aria-hidden style={{ ...style, fontSize: size * 0.36 }} className={cn('flex shrink-0 items-center justify-center rounded-full bg-mist font-bold text-ink', className)}>{initials}</span>;
 }
 
-export const Mark = ({ size = 36, className }: { size?: number; className?: string }) => <img src="/brand/mark.png" alt="" width={size} height={size} className={cn('shrink-0 drop-shadow-[0_6px_10px_rgba(10,22,70,.35)]', className)} />;
+/** The PeoplePad mark: a person, with the head as the live dot. */
+export const Mark = ({ size = 32, className }: { size?: number; className?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className={cn('shrink-0', className)}>
+    <rect width="32" height="32" rx="9" fill="#0B0B0C" /><circle cx="16" cy="11.5" r="4.6" fill="#FF4A1C" /><path d="M6.5 26.5c0-5.2 4.3-8.6 9.5-8.6s9.5 3.4 9.5 8.6" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" />
+  </svg>
+);
 
-/** Liquid glass surface: the highlight follows the pointer, and `tilt` leans the slab a few degrees toward it. */
-export function Liquid({ children, className, tilt = 0, clear, style }: { children?: ReactNode; className?: string; tilt?: number; clear?: boolean; style?: CSSProperties }) {
-  const ref = useRef<HTMLDivElement>(null); useLiquid(ref, tilt);
-  return <div ref={ref} style={style} className={cn('liquid', clear && 'liquid-clear', tilt > 0 && 'tilt', className)}>{children}</div>;
+/** A plain card. Kept as a component so older screens that asked for a tilting glass slab still render. */
+export function Liquid({ children, className, style }: { children?: ReactNode; className?: string; tilt?: number; clear?: boolean; style?: CSSProperties }) {
+  return <div style={style} className={cn('card', className)}>{children}</div>;
 }
 
-export function SectionHead({ label, title, children, className }: { code?: string; label: string; title: ReactNode; children?: ReactNode; className?: string }) {
+export function SectionHead({ label, title, children, className }: { code?: string; label?: string; title: ReactNode; children?: ReactNode; className?: string }) {
   return (
-    <div className={cn('max-w-3xl', className)}>
-      <p className="lab">{label}</p>
-      <h2 className="editorial-title mt-5">{title}</h2>
-      {children && <p className="mt-6 max-w-2xl text-[18px] font-medium leading-relaxed text-ink/75 sm:text-[21px]">{children}</p>}
+    <div className={cn('max-w-2xl', className)}>
+      {label && <p className="lab">{label}</p>}
+      <h2 className={cn('editorial-title', label && 'mt-2')}>{title}</h2>
+      {children && <p className="mt-4 max-w-xl text-[17px] font-medium leading-relaxed text-ink/75">{children}</p>}
     </div>
   );
 }
@@ -116,5 +119,5 @@ export const SampleTag = ({ children = 'Sample', className }: { children?: React
 
 export function ErrorNote({ children, className }: { children: ReactNode; className?: string }) {
   if (!children) return null;
-  return <p role="alert" className={cn('slide-in rounded-2xl bg-down/10 px-4 py-3 text-[14px] font-semibold text-[#B4232A] shadow-[inset_0_0_0_1px_rgba(229,72,77,.25)]', className)}>{children}</p>;
+  return <p role="alert" className={cn('slide-in rounded-2xl bg-down/10 px-4 py-3 text-[14px] font-semibold text-[#B4232A]', className)}>{children}</p>;
 }

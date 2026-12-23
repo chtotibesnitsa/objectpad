@@ -14,6 +14,24 @@ bun run dev          # http://127.0.0.1:8090
 production, with an in-memory store. Images, 3D and launches are simulated, a banner says so, and the sign-in sheet
 offers a throwaway "Preview wallet". Nothing in preview mode touches Solana.
 
+On a preview build the board is seeded with sixteen invented people (`server/core/seed.ts`, photos in
+`public/people/`) and their markets are simulated (`server/core/sim.ts`). The site says so on the board and on every
+chart. None of that code runs when `PP_MOCK` is off.
+
+## A preview link with no backend
+
+```
+VITE_PP_LOCAL=1 bun run build     # dist/ is a static site that carries the preview backend in the browser tab
+```
+
+That build can be put on any static host. Every pull request gets one on Vercel automatically (the `preview` job in
+`.github/workflows/peoplepad.yml`), and the link appears on the pull request as the check "PeoplePad preview". It needs
+only the `VERCEL_TOKEN` repository secret and is skipped until that exists. Data lives in the tab: a reload starts over,
+and an invitation link cannot be opened from another browser.
+
+`VITE_PP_FRAME=1` on top of that makes a build that runs inside an embedded frame (relative paths, routing in memory,
+photo upload in place of the camera).
+
 ```
 bun run typecheck    # web app and server
 bun run test         # API tests (node 22.6+)
@@ -40,7 +58,7 @@ public bucket, so the Supabase address is never shown.
 2. Put the project ref in `vercel.json` in place of `REPLACE_WITH_SUPABASE_REF` (two lines).
 3. Add the repository secret `VERCEL_TOKEN` (a token for the Vercel team that will own the site).
 4. Set the function secrets below in Supabase.
-5. Run the `PeoplePad` workflow from the Actions tab (preview), or merge to `main` (production).
+5. Run the `PeoplePad` workflow from the Actions tab, or merge to `main` (production).
 
 ## Function secrets
 

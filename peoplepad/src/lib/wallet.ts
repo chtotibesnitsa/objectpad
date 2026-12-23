@@ -71,13 +71,14 @@ export async function previewWallet(): Promise<WalletOption | null> {
   const KEY = 'peoplepad.previewKey';
   try {
     let pair: { privateKey: CryptoKey; publicKey: CryptoKey };
-    const saved = localStorage.getItem(KEY);
+    // Storage can be blocked (private mode, an embedded frame): the key then lasts for this page only.
+    let saved: string | null = null; try { saved = localStorage.getItem(KEY); } catch { /* no storage */ }
     if (saved) {
       const jwk = JSON.parse(saved) as { priv: JsonWebKey; pub: JsonWebKey };
       pair = { privateKey: await crypto.subtle.importKey('jwk', jwk.priv, 'Ed25519', true, ['sign']), publicKey: await crypto.subtle.importKey('jwk', jwk.pub, 'Ed25519', true, ['verify']) };
     } else {
       pair = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']) as { privateKey: CryptoKey; publicKey: CryptoKey };
-      localStorage.setItem(KEY, JSON.stringify({ priv: await crypto.subtle.exportKey('jwk', pair.privateKey), pub: await crypto.subtle.exportKey('jwk', pair.publicKey) }));
+      try { localStorage.setItem(KEY, JSON.stringify({ priv: await crypto.subtle.exportKey('jwk', pair.privateKey), pub: await crypto.subtle.exportKey('jwk', pair.publicKey) })); } catch { /* no storage */ }
     }
     const address = base58(new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey)));
     const provider: Provider = {

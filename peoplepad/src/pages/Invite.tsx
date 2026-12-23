@@ -38,14 +38,14 @@ export default function Invite() {
             ].map((s, i) => (
               <li key={s.t} className="flex gap-4">
                 <span className="raised flex size-12 shrink-0 items-center justify-center rounded-full"><s.icon className="size-5" /></span>
-                <span><span className="block text-[17px] font-extrabold"><span className="mr-2 font-mono text-[13px] text-ink/65">0{i + 1}</span>{s.t}</span><span className="mt-1 block text-[15px] font-medium leading-relaxed text-ink/75">{s.l}</span></span>
+                <span><span className="block text-[17px] font-bold"><span className="mr-2 text-[13px] text-ink/65">0{i + 1}</span>{s.t}</span><span className="mt-1 block text-[15px] font-medium leading-relaxed text-ink/75">{s.l}</span></span>
               </li>
             ))}
           </ol>
         </div>
 
         <div className="grid gap-4">
-          <Liquid className="rounded-[34px] p-5 sm:p-8">
+          <Liquid className="rounded-[28px] p-5 sm:p-8">
             {!me ? (
               <div>
                 <h2 className="display text-[30px]">Sign in to invite</h2>
@@ -68,12 +68,12 @@ export default function Invite() {
                 <h2 className="display text-[30px]">Who should be on PeoplePad?</h2>
                 <div className="field">
                   <label htmlFor="pp-handle">Their X handle</label>
-                  <div className="relative"><span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-mono text-[17px] font-extrabold text-ink/65">@</span><input id="pp-handle" value={handle} onChange={e => setHandle(e.target.value)} placeholder="handle" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="w-full !pl-9 font-mono !font-extrabold" /></div>
+                  <div className="relative"><span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[17px] font-bold text-ink/65">@</span><input id="pp-handle" value={handle} onChange={e => setHandle(e.target.value)} placeholder="handle" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="w-full !pl-9 !font-bold" /></div>
                 </div>
                 <div className="field"><label htmlFor="pp-note">A note for them <span className="font-medium text-ink/65">(optional)</span></label><textarea id="pp-note" value={note} onChange={e => setNote(e.target.value)} maxLength={200} rows={2} placeholder="Why you think they should do it" /></div>
                 {me.wallet ? (
                   <div>
-                    <label className="flex items-center justify-between text-[14px]"><span>Ask for a share of their creator fees</span><span className="tnum font-mono font-extrabold">{pct(bps)}</span></label>
+                    <label className="flex items-center justify-between text-[14px]"><span>Ask for a share of their creator fees</span><span className="tnum font-bold">{pct(bps)}</span></label>
                     <input type="range" min={0} max={MAX_LAUNCHER_BPS} step={100} value={bps} onChange={e => setBps(Number(e.target.value))} className="mt-3 w-full !rounded-full !p-0 accent-[#0C0D10]" aria-label="Requested share" />
                     <p className="mt-2 text-[13px] font-medium text-ink/75">It is a request. They see it, and they can lower it or turn it off before launch.</p>
                   </div>

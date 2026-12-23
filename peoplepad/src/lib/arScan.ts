@@ -1,3 +1,4 @@
+import { asset } from './asset';
 import { useEffect, useRef, useState, type MutableRefObject, type RefObject } from 'react';
 
 /** What the camera is looking at. Faces get a real facial mesh, bodies a skeleton, objects a tracked box. */
@@ -29,7 +30,7 @@ export type ArStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 interface Detector { detect: (video: HTMLVideoElement, now: number) => ArFrame; close: () => void; }
 
-const BASE = '/mediapipe';
+const BASE = asset('mediapipe');
 const EMPTY = (kind: ScanKind, label: string): ArFrame => ({ kind, found: false, label, yaw: null, coverage: 0, vw: 0, vh: 0, anchor: null, points: null, tris: null, painted: null });
 
 /** Pose skeleton edges (MediaPipe indices) drawn over a person. */

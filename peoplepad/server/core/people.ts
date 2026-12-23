@@ -5,14 +5,14 @@ import type { User } from './auth.ts';
 import { generateImage, screenPhoto } from './ai.ts';
 import { meshCreate, meshDownload, meshStatus } from './mesh.ts';
 import { createCoinTx, publishMetadata, sharingConfigTx, verifyTx } from './pump.ts';
-import { GENESIS_SLOTS, MAX_LAUNCHER_BPS, MEDIA_KINDS, MODEL_ATTEMPTS, SOL, shareholders, slugify, tickerOf, validTicker, type ActivityEvent, type CoinView, type FeeChoice, type MediaKind, type ModelState, type PersonDraft, type PersonState, type PhotoView, type PublicPerson, type Relationship } from '../shared/types.ts';
+import { GENESIS_SLOTS, MAX_LAUNCHER_BPS, MEDIA_KINDS, MODEL_ATTEMPTS, ROLES, SOL, shareholders, slugify, tickerOf, validTicker, type ActivityEvent, type CoinView, type FeeChoice, type MediaKind, type ModelState, type PersonDraft, type PersonState, type Role, type PhotoView, type PublicPerson, type Relationship } from '../shared/types.ts';
 
 interface StoredPhoto { key: string; at: number; source: 'camera' | 'upload'; width: number; height: number }
 interface StoredMedia { key: string; at: number; contentType: string }
 interface StoredModel { state: ModelState; progress: number; source: MediaKind; providerId: string | null; key: string | null; attempts: number; error: string | null; startedAt: number; updatedAt: number }
 export interface PersonDoc {
   id: string; state: PersonState; relationship: Relationship; slug: string | null; number: number | null;
-  displayName: string; ticker: string; bio: string;
+  displayName: string; ticker: string; bio: string; role?: Role | null;
   consent: { adult: boolean; self: boolean; likeness: boolean; at: number } | null;
   photos: Partial<Record<PhotoView, StoredPhoto>>; media: Partial<Record<MediaKind, StoredMedia>>; coinImage: MediaKind;
   model: StoredModel | null; fee: FeeChoice;
@@ -36,7 +36,7 @@ export async function draftView(store: Store, secret: string, p: PersonDoc): Pro
   for (const v of ['face', 'body'] as const) { const ph = p.photos[v]; if (ph) photos[v] = { at: ph.at, source: ph.source, url: await privateUrl(secret, ph.key) }; }
   const media: PersonDraft['media'] = {}; for (const k of MEDIA_KINDS) { const m = p.media[k]; if (m) media[k] = { url: store.publicUrl(m.key), at: m.at }; }
   return {
-    id: p.id, state: p.state, relationship: p.relationship, slug: p.slug, displayName: p.displayName, ticker: p.ticker, bio: p.bio, consent: p.consent, photos, media, coinImage: p.coinImage,
+    id: p.id, state: p.state, relationship: p.relationship, slug: p.slug, displayName: p.displayName, ticker: p.ticker, bio: p.bio, role: p.role ?? null, consent: p.consent, photos, media, coinImage: p.coinImage,
     model: p.model ? { state: p.model.state, progress: p.model.progress, source: p.model.source, url: p.model.key ? store.publicUrl(p.model.key) : null, attemptsLeft: Math.max(0, MODEL_ATTEMPTS - p.model.attempts), error: p.model.error, updatedAt: p.model.updatedAt } : null,
     fee: p.fee, invitedBy: p.launcher ? { name: p.launcher.name, wallet: p.launcher.wallet } : null, coin: p.coin, createdAt: p.createdAt, updatedAt: p.updatedAt,
   };
@@ -44,7 +44,7 @@ export async function draftView(store: Store, secret: string, p: PersonDoc): Pro
 export async function publicView(store: Store, p: PersonDoc): Promise<PublicPerson> {
   const user = await store.get<User>('users', p.id);
   const media: PublicPerson['media'] = {}; for (const k of MEDIA_KINDS) { const m = p.media[k]; if (m) media[k] = { url: store.publicUrl(m.key), at: m.at }; }
-  return { slug: p.slug ?? '', displayName: p.displayName, ticker: p.ticker, bio: p.bio, relationship: p.relationship, x: user?.x ? { handle: user.x.handle, name: user.x.name, avatar: user.x.avatar } : null, wallet: user?.wallet ?? null, media, coinImage: p.coinImage, modelUrl: p.model?.state === 'ready' && p.model.key ? store.publicUrl(p.model.key) : null, coin: p.coin, publishedAt: p.publishedAt ?? p.createdAt, number: p.number ?? 0 };
+  return { slug: p.slug ?? '', displayName: p.displayName, ticker: p.ticker, bio: p.bio, role: p.role ?? null, relationship: p.relationship, x: user?.x ? { handle: user.x.handle, name: user.x.name, avatar: user.x.avatar } : null, wallet: user?.wallet ?? null, media, coinImage: p.coinImage, modelUrl: p.model?.state === 'ready' && p.model.key ? store.publicUrl(p.model.key) : null, coin: p.coin, publishedAt: p.publishedAt ?? p.createdAt, number: p.number ?? 0 };
 }
 
 export const getPerson = (store: Store, userId: string): Promise<PersonDoc | null> => store.get<PersonDoc>('people', userId);
@@ -56,7 +56,7 @@ const needConsent = (p: PersonDoc): void => { if (!p.consent?.adult || !p.consen
 
 export function newPerson(user: User, relationship: Relationship, launcher: PersonDoc['launcher'], fee: FeeChoice): PersonDoc {
   const name = user.x?.name ?? ''; const now = Date.now();
-  return { id: user.id, state: 'draft', relationship, slug: null, number: null, displayName: name.slice(0, 40), ticker: name ? tickerOf(user.x?.handle ?? name) : '', bio: '', consent: null, photos: {}, media: {}, coinImage: 'portrait', model: null, fee, launcher, pending: null, coin: null, hiddenReason: null, createdAt: now, updatedAt: now, publishedAt: null };
+  return { id: user.id, state: 'draft', relationship, slug: null, number: null, displayName: name.slice(0, 40), ticker: name ? tickerOf(user.x?.handle ?? name) : '', bio: '', role: null, consent: null, photos: {}, media: {}, coinImage: 'portrait', model: null, fee, launcher, pending: null, coin: null, hiddenReason: null, createdAt: now, updatedAt: now, publishedAt: null };
 }
 /** Starts (or returns) the caller's own profile draft. One person per account. */
 export async function startSelf(store: Store, user: User): Promise<PersonDoc> {
@@ -71,6 +71,7 @@ export async function updatePerson(store: Store, user: User, body: Record<string
   if (body.displayName !== undefined) { const v = typeof body.displayName === 'string' ? body.displayName.replace(/\s+/g, ' ').trim() : ''; if (v.length < 2 || v.length > 40) throw new ApiError('NAME_INVALID'); p.displayName = v; }
   if (body.ticker !== undefined) { const v = typeof body.ticker === 'string' ? body.ticker.replace(/^\$/, '').toUpperCase() : ''; if (!validTicker(v)) throw new ApiError('TICKER_INVALID'); p.ticker = v; }
   if (body.bio !== undefined) { const v = typeof body.bio === 'string' ? body.bio.trim() : ''; if (v.length > 280) throw new ApiError('BIO_INVALID'); p.bio = v; }
+  if (body.role !== undefined) { const r = body.role === null ? null : ROLES.find(x => x.id === body.role)?.id; if (r === undefined) throw new ApiError('BAD_REQUEST'); p.role = r; }
   if (body.coinImage !== undefined) { const k = MEDIA_KINDS.find(m => m === body.coinImage); if (!k) throw new ApiError('BAD_REQUEST'); p.coinImage = k; }
   if (body.fee !== undefined) {
     const f = body.fee as { mode?: unknown; launcherBps?: unknown } | null; const mode = (['self', 'split', 'cashback'] as const).find(m => m === f?.mode); if (!mode) throw new ApiError('BAD_REQUEST');
@@ -225,10 +226,7 @@ export async function withdraw(store: Store, user: User): Promise<void> {
 
 export async function addEvent(store: Store, e: Omit<ActivityEvent, 'id' | 'at'>): Promise<void> { const at = Date.now(); const id = `${at}-${randomHex(4)}`; await store.set('events', id, { ...e, id, at }, { k1: e.type, n1: at }).catch(() => undefined); }
 export const listEvents = (store: Store): Promise<ActivityEvent[]> => store.list<ActivityEvent>('events', { order: 'n1.desc', limit: 20 });
-export async function listPeople(store: Store, limit: number, offset: number): Promise<PublicPerson[]> {
-  const docs = await store.list<PersonDoc>('people', { k1: 'live', order: 'n1.desc', limit: Math.min(60, Math.max(1, limit)), offset: Math.max(0, offset) });
-  return Promise.all(docs.map(d => publicView(store, d)));
-}
+export const listDocs = (store: Store, limit: number, offset: number): Promise<PersonDoc[]> => store.list<PersonDoc>('people', { k1: 'live', order: 'n1.desc', limit: Math.min(60, Math.max(1, limit || 24)), offset: Math.max(0, offset || 0) });
 export async function personBySlug(store: Store, slug: string): Promise<PersonDoc | null> {
   if (!/^[a-z0-9-]{1,40}$/.test(slug)) return null; const p = (await store.list<PersonDoc>('people', { u1: `s:${slug}`, limit: 1 }))[0]; return p && p.state === 'live' ? p : null;
 }

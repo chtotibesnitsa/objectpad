@@ -4,7 +4,8 @@ import type { Store } from './store.ts';
 import { isOperator, requireUser, secret as sessionSecret, userFromRequest, walletNonce, walletSignIn, xCallback, xStart, type User } from './auth.ts';
 import * as people from './people.ts';
 import { answerInvite, createInvite, listInvites, previewInvite } from './invites.ts';
-import { balance, candles, market, swapTx } from './pump.ts';
+import { balance, candles, market, quotes, swapTx } from './pump.ts';
+import { simCandles, simMarket } from './sim.ts';
 import { ERRORS, SOL, type Me, type Status } from '../shared/types.ts';
 
 export type Handler = (request: Request) => Promise<Response>;
@@ -73,11 +74,16 @@ export function createApp(store: Store, env: Env): Handler {
     }
 
     // Public directory
-    if (is('GET', '/people')) return json({ people: await people.listPeople(store, Number(url.searchParams.get('limit') ?? 24), Number(url.searchParams.get('offset') ?? 0)) }, 200, { 'Cache-Control': 'public, max-age=10' });
+    if (is('GET', '/people')) {
+      const docs = await people.listDocs(store, Number(url.searchParams.get('limit') ?? 24), Number(url.searchParams.get('offset') ?? 0));
+      return json({ people: await Promise.all(docs.map(d => people.publicView(store, d))), quotes: await quotes(cfg, store, docs) }, 200, { 'Cache-Control': 'public, max-age=10' });
+    }
     if (a === 'people' && b) {
       const p = await people.personBySlug(store, b); if (!p) throw new ApiError('NOT_FOUND', 404);
-      if (m === 'GET' && !c) return json({ person: await people.publicView(store, p), market: p.coin && !p.coin.preview ? await market(cfg, store, p.coin.mint) : null }, 200, { 'Cache-Control': 'public, max-age=10' });
-      if (m === 'GET' && c === 'candles') return json({ candles: p.coin && !p.coin.preview ? await candles(cfg, store, p.coin.mint) : [] }, 200, { 'Cache-Control': 'public, max-age=20' });
+      // A preview coin has no chain behind it: preview builds show a simulated market, clearly marked as such.
+      const sim = !!p.coin?.preview && cfg.mock;
+      if (m === 'GET' && !c) return json({ person: await people.publicView(store, p), market: !p.coin ? null : sim ? simMarket(p.coin.mint) : p.coin.preview ? null : await market(cfg, store, p.coin.mint) }, 200, { 'Cache-Control': 'public, max-age=10' });
+      if (m === 'GET' && c === 'candles') return json({ candles: !p.coin ? [] : sim ? simCandles(p.coin.mint) : p.coin.preview ? [] : await candles(cfg, store, p.coin.mint) }, 200, { 'Cache-Control': 'public, max-age=20' });
       if (m === 'POST' && c === 'report') { await people.report(store, b, await readJson(request), ipOf(request)); return json({ ok: true }); }
     }
     if (is('GET', '/activity')) return json({ events: await people.listEvents(store) }, 200, { 'Cache-Control': 'public, max-age=10' });

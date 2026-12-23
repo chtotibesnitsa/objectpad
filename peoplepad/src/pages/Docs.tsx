@@ -11,9 +11,9 @@ const TOC = [
 
 function Block({ id, n, title, children }: { id: string; n: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} className="glass scroll-mt-28 rounded-[30px] p-6 sm:p-9">
+    <section id={id} className="glass scroll-mt-28 rounded-[24px] p-6 sm:p-9">
       <p className="lab"><span className="text-ink/65">{n}</span>{title}</p>
-      <div className="mt-5 grid max-w-3xl gap-4 text-[16.5px] font-medium leading-[1.65] text-ink/70 [&_b]:font-extrabold [&_b]:text-ink [&_h3]:display [&_h3]:mt-3 [&_h3]:text-[22px] [&_h3]:text-ink [&_li]:pl-1 [&_ol]:grid [&_ol]:list-decimal [&_ol]:gap-2.5 [&_ol]:pl-6 [&_ul]:grid [&_ul]:list-disc [&_ul]:gap-2.5 [&_ul]:pl-6">{children}</div>
+      <div className="mt-5 grid max-w-3xl gap-4 text-[16.5px] font-medium leading-[1.65] text-ink/75 [&_b]:font-bold [&_b]:text-ink [&_h3]:display [&_h3]:mt-3 [&_h3]:text-[22px] [&_h3]:text-ink [&_li]:pl-1 [&_ol]:grid [&_ol]:list-decimal [&_ol]:gap-2.5 [&_ol]:pl-6 [&_ul]:grid [&_ul]:list-disc [&_ul]:gap-2.5 [&_ul]:pl-6">{children}</div>
     </section>
   );
 }

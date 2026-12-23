@@ -1,310 +1,214 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, AtSign, BadgeCheck, Banknote, Briefcase, Camera, CameraOff, FileBadge, Fingerprint, Lock, Radio, ScanFace, ShieldCheck, Sparkles, Target, Undo2, Wallet } from 'lucide-react';
+import { ArrowRight, AtSign, BadgeCheck, Banknote, Briefcase, Check, FileBadge, Lock, Radio, ScanFace, Sparkles, Target } from 'lucide-react';
+import { MAX_LAUNCHER_BPS, cleanHandle, pct, tickerOf, validHandle } from '@shared/types';
+import { usePeople } from '@/lib/queries';
 import { useSession } from '@/lib/session';
-import { useActivity, usePeople, useTreasury } from '@/lib/queries';
-import { useArScan } from '@/lib/arScan';
-import { ago, pad3, shortAddress } from '@/lib/format';
-import { MAX_LAUNCHER_BPS, pct, tickerOf } from '@shared/types';
-import { Reveal } from '@/three/Reveal';
-import { FeeFlow, feeShares } from '@/components/FeeFlow';
-import { Avatar, CopyChip, Liquid, SampleTag, SectionHead, Seg, Spinner } from '@/components/ui';
+import { asset } from '@/lib/asset';
 import { cn } from '@/lib/utils';
-
-const LiquidFace = lazy(() => import('@/three/LiquidFace'));
+import { Board } from '@/components/Board';
+import { FeeFlow, feeShares } from '@/components/FeeFlow';
+import { photoOf, signed } from '@/components/PersonCard';
+import { Seg } from '@/components/ui';
 
 export const NAME_KEY = 'peoplepad.name';
-const delay = (ms: number): CSSProperties => ({ '--delay': `${ms}ms` } as CSSProperties);
 
-/** The camera for the mirror on the home page. It only runs after a tap, and the picture never leaves the device. */
-function useMirrorCamera() {
-  const video = useRef<HTMLVideoElement>(null); const stream = useRef<MediaStream | null>(null);
-  const [on, setOn] = useState<boolean>(false); const [asking, setAsking] = useState<boolean>(false); const [error, setError] = useState<string | null>(null);
-  const stop = useCallback(() => { stream.current?.getTracks().forEach(t => t.stop()); stream.current = null; if (video.current) video.current.srcObject = null; setOn(false); }, []);
-  const start = useCallback(async () => {
-    setError(null); setAsking(true);
-    try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
-      const v = video.current; if (!v) { s.getTracks().forEach(t => t.stop()); return; }
-      stream.current = s; v.srcObject = s; await v.play().catch(() => undefined); setOn(true);
-    } catch { setError('The camera is blocked. Allow it for this site to see yourself here.'); }
-    finally { setAsking(false); }
-  }, []);
-  useEffect(() => stop, [stop]);
-  return { video, on, asking, error, start, stop };
+/** Where each photo sits around the headline on wide screens: [side, offset from that side, top, width, tilt]. */
+const SPOTS: ['l' | 'r', number, number, number, number][] = [
+  ['l', 0, 7, 196, -5], ['r', 0.5, 5, 188, 5], ['l', 15.5, 47, 150, 4], ['r', 15, 43, 158, -4], ['l', 1.5, 60, 132, -3], ['r', 0, 63, 138, 3],
+];
+/** Stand-in photos for the headline while fewer than six real people are live. They carry no name and no coin. */
+const EXAMPLES = ['01', '10', '09', '14', '11', '02'].map(n => ({ src: asset(`people/${n}.jpg`) }));
+interface Face { src: string; to?: string; ticker?: string; change?: number | null }
+
+function FaceCard({ face, className, style }: { face: Face; className?: string; style?: CSSProperties }) {
+  const inner = (
+    <>
+      <img src={face.src} alt="" decoding="async" className="absolute inset-0 size-full object-cover" />
+      {face.ticker && <span className="on-photo absolute bottom-2 left-2">${face.ticker}{face.change !== null && face.change !== undefined && <span className={face.change >= 0 ? 'text-up' : 'text-down'}>{signed(face.change)}</span>}</span>}
+    </>
+  );
+  const box = cn('relative block aspect-[4/5] overflow-hidden rounded-[22px] bg-mist shadow-pop', className);
+  return face.to ? <Link to={face.to} className={box} style={style}>{inner}</Link> : <div className={box} style={style}>{inner}</div>;
 }
 
 function Hero() {
-  const navigate = useNavigate(); const { status, me } = useSession();
+  const navigate = useNavigate(); const { status, me } = useSession(); const board = usePeople(60);
   const [name, setName] = useState<string>(() => { try { return sessionStorage.getItem(NAME_KEY) ?? ''; } catch { return ''; } });
-  const ticker = useMemo(() => tickerOf(name), [name]);
-  const slots = status?.genesis.slots ?? 100; const next = (status?.genesis.taken ?? 0) + 1;
-  const keep = 10_000 - (status?.platform.wallet ? status.platform.bps : 0);
-  const submit = (e: FormEvent) => { e.preventDefault(); try { sessionStorage.setItem(NAME_KEY, name.trim()); } catch { /* ignore */ } navigate('/tokenize'); };
-  const mine = me?.person;
-  const cam = useMirrorCamera(); const ar = useArScan(cam.on ? 'face' : null, cam.video);
-  const seen = cam.on && ar.info.found; const waking = cam.asking || (cam.on && ar.status === 'loading');
+  const ticker = tickerOf(name);
+  const faces = useMemo<Face[]>(() => {
+    const live = (board.data?.people ?? []).map(p => ({ p, src: photoOf(p), q: board.data?.quotes[p.slug] })).filter(x => x.src);
+    if (live.length < 6) return EXAMPLES;
+    return live.slice(0, 6).map(x => ({ src: x.src!, to: `/p/${x.p.slug}`, ticker: x.p.ticker, change: x.q?.change24h }));
+  }, [board.data]);
+  const submit = (e: FormEvent) => { e.preventDefault(); try { sessionStorage.setItem(NAME_KEY, name.trim()); } catch { /* Private mode: the name is typed again on the next screen. */ } navigate('/tokenize'); };
+  const live = me?.person?.state === 'live' && me.person.slug;
+  const people = status?.people ?? 0;
 
   return (
-    <section className="relative">
-      <div className="page relative grid items-center gap-2 pb-8 lg:min-h-[calc(100svh-92px)] lg:grid-cols-[minmax(0,1.02fr)_minmax(0,.98fr)] lg:gap-0 lg:pb-14">
-        {/* The mirror */}
-        <div className="relative h-[35svh] min-h-[270px] sm:h-[44svh] lg:order-2 lg:h-[min(84svh,880px)]">
-          <div className="mirror-floor absolute inset-x-[24%] bottom-[2%] h-9 lg:bottom-[5%]" aria-hidden />
-          <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center"><div className="chrome size-44 rounded-full opacity-70 blur-2xl" /></div>}>
-            <LiquidFace className="enter absolute inset-x-[-8%] inset-y-[-13%] sm:inset-y-[-4%] lg:inset-x-[-14%] lg:inset-y-[-6%]" live={cam.on} source={ar.frame} video={cam.video} lean={-0.16} />
-          </Suspense>
-          <video ref={cam.video} playsInline muted className="pointer-events-none absolute size-px opacity-0" aria-hidden />
-
-          <div className="enter absolute left-1 top-3 z-10 sm:left-3 lg:left-[4%] lg:top-[9%]" style={delay(500)}>
-            <button type="button" onClick={() => (cam.on ? cam.stop() : void cam.start())} aria-pressed={cam.on} disabled={waking && !cam.on} className="press liquid flex min-h-[52px] items-center gap-3 rounded-full py-1.5 pl-1.5 pr-5 text-left text-[15px] font-bold">
-              <span className="orb size-10">{waking ? <Spinner /> : cam.on ? <CameraOff className="size-[18px]" /> : <Camera className="size-[18px]" />}</span>
-              <span className="leading-tight">{cam.on ? (seen ? 'That is you' : waking ? 'Waking the mirror' : 'Look into it') : 'See yourself in it'}<span className="block text-[12.5px] font-semibold text-ink/70">{cam.on ? 'Live on your device. Tap to stop.' : 'Your camera, never uploaded'}</span></span>
-            </button>
-            {cam.error && <p role="alert" className="raised mt-2 max-w-[260px] rounded-2xl px-3.5 py-2.5 text-[13px] font-semibold">{cam.error}</p>}
-          </div>
-
-          <Liquid tilt={8} className="float-y absolute bottom-[-4%] right-0 z-10 flex items-center gap-3 rounded-[26px] py-2 pl-2 pr-4 sm:bottom-[7%] sm:left-[2%] sm:right-auto sm:py-2.5 sm:pl-2.5 sm:pr-5 lg:bottom-[15%] lg:left-[-3%]" style={delay(-1500)}>
-            <span className="chrome flex size-12 items-center justify-center rounded-full text-[19px] font-extrabold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_8px_16px_-8px_rgba(10,22,70,.7)] [text-shadow:0_1px_2px_rgba(6,7,10,.7)]">$</span>
-            <span className="leading-tight"><span key={ticker} className="card-pop block text-[19px] font-extrabold tracking-[-0.02em]">${ticker}</span><span className="block text-[13px] font-semibold text-ink/70">your coin, not minted yet</span></span>
-          </Liquid>
-
-          <Liquid tilt={8} className="float-y absolute right-0 top-[38%] z-10 hidden w-[212px] rounded-[26px] p-4 sm:block lg:right-[-1%]" style={delay(-4200)}>
-            <p className="text-[13px] font-bold">Creator fees</p>
-            <div className="track live mt-2.5"><span className="bar-grow" style={{ width: `${keep / 100}%` }} /></div>
-            <p className="mt-2.5 flex items-baseline justify-between"><span className="text-[13px] font-semibold text-ink/70">to your wallet</span><span className="tnum text-[22px] font-extrabold tracking-[-0.03em]">{pct(keep)}</span></p>
-          </Liquid>
+    <section className="relative overflow-hidden">
+      <div className="page relative">
+        {/* Wide screens: faces around the headline. */}
+        <div className="pointer-events-none absolute inset-0 hidden xl:block" aria-hidden={faces === EXAMPLES}>
+          {faces.map((f, i) => {
+            const [side, x, top, width, tilt] = SPOTS[i];
+            return (
+              <div key={f.src} className={cn('enter pointer-events-auto absolute', (i === 2 || i === 3) && 'hidden min-[1400px]:block')} style={{ [side === 'l' ? 'left' : 'right']: `${x}%`, top: `${top}%`, width, '--delay': `${120 + i * 70}ms` } as CSSProperties}>
+                <div className="float-y" style={{ '--delay': `${i * -1.1}s` } as CSSProperties}>
+                  <FaceCard face={f} className="transition-transform duration-500 ease-out hover:!rotate-0 hover:scale-[1.04]" style={{ transform: `rotate(${tilt}deg)` }} />
+                </div>
+              </div>
+            );
+          })}
         </div>
 
-        {/* The pitch */}
-        <div className="relative z-10 lg:order-1 lg:pr-6">
-          <h1 className="display-wide text-[15.5vw] sm:text-[104px] lg:text-[clamp(88px,9.2vw,148px)]">
-            {['Tokenize', 'yourself.'].map((w, i) => <span key={w} className="word-in block" style={delay(80 + i * 120)}>{w}</span>)}
-          </h1>
-          <p className="enter mt-5 max-w-[560px] text-[17.5px] font-medium leading-[1.45] text-ink/80 sm:mt-8 sm:text-[23px]" style={delay(340)}>
-            Scan your face. Get a 3D double, a cartoon and your own coin on Solana. Your wallet launches it, so the fees are yours.
+        <div className="relative mx-auto flex max-w-[660px] flex-col items-center pb-12 pt-10 text-center sm:pt-16 xl:min-h-[620px] xl:justify-center xl:pb-16 xl:pt-10">
+          <Link to="/people" className="enter chip !bg-white !py-1.5 shadow-card ring-1 ring-line">
+            <i className={cn('size-2 rounded-full', people > 0 ? 'pulse-dot bg-up' : 'bg-signal')} />
+            {people > 0 ? `${people} ${people === 1 ? 'person' : 'people'} live${status?.preview ? ' in this preview' : ''}` : 'Genesis #001 is open'}
+          </Link>
+          <h1 className="enter display mt-5 text-[13.2vw] leading-[0.94] sm:text-[84px] xl:text-[92px]" style={{ '--delay': '60ms' } as CSSProperties}>Put yourself<br />on the market.</h1>
+          <p className="enter mt-5 max-w-[520px] text-[17.5px] font-medium leading-snug text-ink/75 sm:text-[20px]" style={{ '--delay': '120ms' } as CSSProperties}>
+            Scan your face. Get a 3D you and your own coin on Solana. Creator fees from every trade go to your wallet.
           </p>
 
-          {mine ? (
-            <div className="enter mt-8" style={delay(440)}>
-              <Link to={mine.state === 'live' && mine.slug ? `/p/${mine.slug}` : '/tokenize'} className="press cta-hero min-h-[68px] py-2 pl-2 pr-8 text-[18px]">
-                <span className="orb size-[52px]"><ScanFace className="size-6" /></span>{mine.state === 'live' ? 'Open my page' : 'Continue my scan'}<ArrowRight className="size-5" />
-              </Link>
-            </div>
+          {live ? (
+            <Link to={`/p/${me.person!.slug}`} className="enter press cta-hero mt-8 min-h-14 px-7 text-[16.5px]" style={{ '--delay': '180ms' } as CSSProperties}>Open my page<ArrowRight className="size-[18px]" /></Link>
           ) : (
-            <form onSubmit={submit} className="enter mt-6 max-w-[560px] sm:mt-8" style={delay(440)}>
-              <Liquid className="flex items-center gap-2 rounded-full p-2">
-                <label className="relative flex min-w-0 flex-1 items-center">
-                  <span className="sr-only">Your name</span>
-                  <input value={name} onChange={e => setName(e.target.value)} maxLength={40} placeholder="Your name" autoComplete="name" className="!h-[56px] w-full !rounded-full !border-0 !bg-white/70 !pl-5 !pr-4 !text-[17px] !font-bold !shadow-none focus:!bg-white sm:!h-[60px] sm:!pl-6 sm:!pr-28 sm:!text-[18px]" />
-                  <span aria-live="polite" key={ticker} className="card-pop num-badge pointer-events-none absolute right-2.5 hidden !px-3 !py-2 !text-[13.5px] sm:inline-flex">${ticker}</span>
-                </label>
-                <button type="submit" className="press cta-hero min-h-[56px] shrink-0 justify-center whitespace-nowrap py-1.5 pl-1.5 pr-5 text-[16px] sm:min-h-[60px] sm:pr-7 sm:text-[17px]">
-                  <span className="orb size-11 sm:size-12"><ScanFace className="size-5" /></span>Scan me<ArrowRight className="hidden size-4 sm:block" />
-                </button>
-              </Liquid>
+            <form onSubmit={submit} className="enter mt-8 w-full max-w-[540px]" style={{ '--delay': '180ms' } as CSSProperties}>
+              <div className="flex items-center gap-1.5 rounded-full border border-line bg-white p-1.5 shadow-pop transition-colors focus-within:border-ink">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-mist sm:size-12"><ScanFace className="size-5" /></span>
+                <input value={name} onChange={e => setName(e.target.value)} maxLength={40} placeholder="Your name" aria-label="Your name" autoComplete="name" enterKeyHint="go" className="min-w-0 flex-1 !rounded-none !border-0 !bg-transparent !px-2 !py-2 !text-[17px] !shadow-none" />
+                {name.trim() && <span className="tnum hidden shrink-0 pr-1 text-[15px] font-bold text-ink/65 sm:block">${ticker}</span>}
+                <button type="submit" className="cta-hero min-h-11 shrink-0 px-4 text-[15px] sm:min-h-12 sm:px-5 sm:text-[16px]">Tokenize me<ArrowRight className="size-[18px]" /></button>
+              </div>
+              <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[14px] font-semibold text-ink/75">
+                {['Free to start', 'About 3 minutes', 'Your wallet signs, pump.fun launches'].map(t => <li key={t} className="flex items-center gap-1.5"><Check className="size-4 text-up" strokeWidth={3} />{t}</li>)}
+              </ul>
             </form>
           )}
-
-          <p className="enter mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 pl-1 text-[15px] font-bold" style={delay(540)}>
-            <span className="flex items-center gap-2"><i className="pulse-dot size-2 rounded-full bg-up" />Genesis #{pad3(next <= slots ? next : slots)} is open</span>
-            <span className="text-ink/75">Free to start</span><span className="text-ink/75">About 3 minutes</span><span className="text-ink/75">Launches on pump.fun</span>
-          </p>
         </div>
       </div>
+
+      {/* Phones and tablets: the same faces as one moving row. */}
+      <div className="marquee-mask overflow-hidden pb-2 xl:hidden" aria-hidden={faces === EXAMPLES}>
+        <div className="marquee gap-3 px-1.5" style={{ '--marquee': '38s' } as CSSProperties}>
+          {[...faces, ...faces].map((f, i) => <FaceCard key={i} face={f} className="w-[132px] shrink-0 !shadow-card sm:w-[168px]" />)}
+        </div>
+      </div>
+      {faces === EXAMPLES && <p className="mt-4 text-center text-[12.5px] font-medium text-ink/65 xl:-mt-6 xl:mb-6">Photos show invented people.</p>}
     </section>
   );
 }
 
-function Proof() {
-  const { status } = useSession(); const people = usePeople(12); const activity = useActivity();
-  const slots = status?.genesis.slots ?? 100; const taken = status?.genesis.taken ?? 0; const list = people.data ?? []; const events = activity.data ?? [];
+function LiveBoard() {
   return (
-    <section className="page mt-16 sm:mt-24">
-      <Reveal>
-        <div className="glass overflow-hidden rounded-[40px]">
-          <div className="relative h-[150px] sm:h-[230px]"><img src="/brand/seat.jpg" alt="" loading="lazy" decoding="async" className="size-full object-cover" /><div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white/70 to-transparent" aria-hidden /><SampleTag className="absolute left-4 top-4">Illustration</SampleTag></div>
-        <div className="grid gap-10 p-6 sm:p-10 lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] lg:gap-14">
-          <div>
-            <p className="lab">Genesis 100</p>
-            <p className="display mt-5 text-[84px] leading-[0.85] sm:text-[120px]"><span className="tnum">{taken}</span><span className="text-[0.42em] tracking-[-0.03em]"> of {slots}</span></p>
-            <p className="mt-5 max-w-md text-[17px] font-medium leading-relaxed text-ink/80">The first {slots} people to launch keep a Genesis number on their page for good. {taken === 0 ? 'Nobody has launched yet, so number 001 is open.' : `${slots - taken} numbers are still open.`}</p>
-            <div className="mt-7 grid grid-cols-[repeat(20,minmax(0,1fr))] gap-[5px]" role="img" aria-label={`${taken} of ${slots} Genesis numbers taken`}>
-              {Array.from({ length: slots }, (_, i) => <i key={i} className={cn('aspect-square rounded-full', i < taken ? 'chrome shadow-[0_2px_5px_-1px_rgba(10,22,70,.6)]' : i === taken ? 'pulse-dot bg-up' : 'bg-ink/[.09]')} />)}
-            </div>
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center justify-between"><p className="lab">Latest people</p><Link to="/people" className="press flex items-center gap-1.5 text-[15px] font-bold hover:opacity-60">Everyone<ArrowRight className="size-4" /></Link></div>
-            {list.length > 0 ? (
-              <ul className="mt-5 grid gap-3 sm:grid-cols-2">
-                {list.slice(0, 6).map(p => (
-                  <li key={p.slug}>
-                    <Link to={`/p/${p.slug}`} className="press raised lift flex items-center gap-3 rounded-[24px] p-3">
-                      <Avatar src={p.media[p.coinImage]?.url} name={p.displayName} size={52} />
-                      <span className="min-w-0 flex-1"><span className="block truncate text-[16px] font-extrabold tracking-[-0.01em]">{p.displayName}</span><span className="block text-[13.5px] font-bold text-ink/70">${p.ticker}{p.coin?.preview ? ' · preview' : ''}</span></span>
-                      {p.number <= slots && <span className="num-badge">#{pad3(p.number)}</span>}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="sunk mt-5 flex min-h-[190px] flex-col items-center justify-center gap-4 rounded-[28px] p-6 text-center">
-                <p className="max-w-xs text-[16px] font-semibold">{people.isLoading ? 'Loading' : 'No one is live yet. A launch shows up here the moment it confirms on Solana.'}</p>
-                <Link to="/tokenize" className="press btn min-h-12 px-6 text-[15px]">Be number 001<ArrowRight className="size-4" /></Link>
-              </div>
-            )}
-            {events.length > 0 && (
-              <ul className="mt-4 flex flex-wrap gap-2">
-                {events.slice(0, 4).map(e => <li key={e.id} className="chip"><i className="size-1.5 rounded-full bg-up" />{e.type === 'launch' ? `${e.name} launched $${e.ticker}` : e.type === 'invite_accepted' ? `${e.name} accepted an invite` : `${e.name} joined`}<span className="text-ink/65">{ago(e.at)}</span></li>)}
-              </ul>
-            )}
-          </div>
-        </div>
-        </div>
-      </Reveal>
+    <section className="page mt-12 xl:mt-6" id="board">
+      <div className="mb-5 flex items-end justify-between gap-4">
+        <h2 className="editorial-title">On the market</h2>
+        <Link to="/people" className="press flex shrink-0 items-center gap-1 pb-1 text-[15px] font-semibold hover:opacity-60">See everyone<ArrowRight className="size-4" /></Link>
+      </div>
+      <Board limit={10} />
     </section>
   );
 }
 
-const SHELF = [
-  { title: 'Portrait', line: 'A clean studio portrait from one photo.' },
-  { title: '3D double', line: 'A textured model you can spin, built from your full-body shot.' },
-  { title: 'Cartoon', line: 'A stylized character of you.' },
-  { title: 'Coin', line: 'Your own coin on Solana, created by your wallet on pump.fun.' },
+const SET = [
+  { file: 'portrait', title: 'A portrait', line: 'Studio quality, from one phone photo.' },
+  { file: 'cartoon', title: 'A character', line: 'A cartoon you, ready for stickers and memes.' },
+  { file: 'model', title: 'A 3D double', line: 'Spin it, download it, use it anywhere.' },
+  { file: 'coin', title: 'A coin', line: 'Your face, your ticker, live on pump.fun.' },
 ];
-
-function Shelf() {
-  return (
-    <section className="page mt-28 sm:mt-44">
-      <Reveal><SectionHead label="What one scan makes" title={<>One scan.<br />Four of you.</>}>Two photos in. A portrait, a cartoon, a 3D double and a coin out. Every image is made from your own photos, after you say yes.</SectionHead></Reveal>
-      <div className="no-scrollbar -mx-4 mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-10 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4 lg:gap-5">
-        {SHELF.map((s, i) => (
-          <Reveal key={s.title} delay={i * 90} className={cn('w-[78vw] shrink-0 snap-center sm:w-auto', i % 2 === 1 && 'lg:translate-y-10')}>
-            <Liquid tilt={7} className="group rounded-[36px] p-2.5">
-              <div className="mirror relative aspect-[4/5] overflow-hidden rounded-[27px]">
-                <img src={`/brand/sheet-${i + 1}.jpg`} alt="" loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-[1.2s] ease-[cubic-bezier(.2,.8,.2,1)] group-hover:scale-[1.06]" />
-                <SampleTag className="absolute left-3 top-3">Sample · AI-made person</SampleTag>
-              </div>
-              <div className="px-3 pb-3 pt-4">
-                <h3 className="display text-[30px]">{s.title}</h3>
-                <p className="mt-2 text-[15.5px] font-medium leading-snug text-ink/80">{s.line}</p>
-              </div>
-            </Liquid>
-          </Reveal>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 const STEPS = [
-  { title: 'Scan', line: 'Open the camera. A live mesh locks onto your face and the shutter fires by itself. Upload works too.' },
-  { title: 'Become', line: 'Your portrait, full-body shot and cartoon are generated, then built into a 3D double.' },
-  { title: 'Launch', line: 'Name your coin and sign one transaction. pump.fun creates it from your wallet.' },
-  { title: 'Earn', line: 'Every trade pays a creator fee. The split is written on-chain and only you can set it.' },
+  { title: 'Scan your face', line: 'One live photo. It is checked, then kept private to you.' },
+  { title: 'Pick a name and a ticker', line: 'Choose which picture goes on the coin and where the fees go.' },
+  { title: 'Sign once', line: 'Your own wallet creates the coin on pump.fun. We never hold your keys.' },
 ];
 
-function Steps() {
+function WhatYouGet() {
   return (
-    <section className="page mt-28 sm:mt-44" id="how">
-      <Reveal><SectionHead label="How it works" title="Three minutes, start to coin." /></Reveal>
-      <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
-        {STEPS.map((s, i) => (
-          <Reveal key={s.title} delay={i * 90}>
-            <li className="glass lift flex h-full flex-col rounded-[36px] p-6 sm:p-7">
-              <span aria-hidden className="display chrome-text text-[120px] leading-[0.8] sm:text-[148px]">{i + 1}</span>
-              <h3 className="display mt-6 text-[32px]">{s.title}</h3>
-              <p className="mt-3 text-[16px] font-medium leading-relaxed text-ink/80">{s.line}</p>
-            </li>
-          </Reveal>
-        ))}
-      </ol>
+    <section className="page mt-24 sm:mt-32" id="how">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:gap-14">
+        <div>
+          <h2 className="editorial-title">One scan.<br />Four of you.</h2>
+          <ol className="mt-8 grid gap-6">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="flex gap-4">
+                <span className="tnum flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-[14px] font-bold text-white">{i + 1}</span>
+                <span><span className="block text-[17px] font-bold tracking-[-0.01em]">{s.title}</span><span className="mt-1 block text-[15px] font-medium leading-snug text-ink/75">{s.line}</span></span>
+              </li>
+            ))}
+          </ol>
+          <Link to="/tokenize" className="press cta-hero mt-9 min-h-12 px-6 text-[15.5px]"><ScanFace className="size-[18px]" />Start my scan</Link>
+        </div>
+        <div>
+          <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+            {SET.map(s => (
+              <li key={s.file}>
+                <div className="aspect-square overflow-hidden rounded-[20px] bg-mist"><img src={asset(`brand/set-${s.file}.jpg`)} alt="" loading="lazy" decoding="async" className="size-full object-cover" /></div>
+                <p className="mt-3 text-[16px] font-bold tracking-[-0.01em]">{s.title}</p>
+                <p className="mt-0.5 text-[14.5px] font-medium leading-snug text-ink/75">{s.line}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-[12.5px] font-medium text-ink/55">Example set, made from an invented person.</p>
+        </div>
+      </div>
     </section>
   );
 }
 
 function Fees() {
-  const { status } = useSession(); const treasury = useTreasury();
+  const { status } = useSession();
   const [mode, setMode] = useState<'self' | 'split' | 'cashback'>('self'); const [inviter, setInviter] = useState<number>(1000);
-  const platform = status?.platform.wallet ? status.platform.bps : 0;
-  const shares = feeShares(mode, inviter, platform, true);
+  const shares = feeShares(mode, inviter, status?.platform.wallet ? status.platform.bps : 0, true);
   return (
-    <section className="page mt-28 sm:mt-44" id="fees">
-      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,.95fr)_minmax(0,1.05fr)] lg:gap-16">
-        <Reveal>
-          <SectionHead label="Fee routing" title={<>Your coin.<br />Your fees.</>}>
-            pump.fun pays a creator fee on trades of your coin. You launch from your own wallet, so that fee is yours by default. Flip a switch to share it or hand it back to traders.
-          </SectionHead>
-          <ul className="mt-8 grid gap-4 text-[16.5px] font-semibold">
-            <li className="flex gap-3.5"><ShieldCheck className="mt-0.5 size-[22px] shrink-0" />The split lives in pump.fun's fee sharing program, not in our database.</li>
-            <li className="flex gap-3.5"><Wallet className="mt-0.5 size-[22px] shrink-0" />PeoplePad never holds your fees or your keys.</li>
-            <li className="flex gap-3.5"><Fingerprint className="mt-0.5 size-[22px] shrink-0" />Only the wallet that created the coin can set it.</li>
+    <section className="page mt-24 sm:mt-32" id="fees">
+      <div className="grid items-center gap-8 rounded-[28px] bg-mist p-6 sm:p-10 lg:grid-cols-2 lg:gap-14 lg:p-14">
+        <div>
+          <h2 className="editorial-title">Your coin.<br />Your fees.</h2>
+          <p className="mt-4 max-w-md text-[17px] font-medium leading-relaxed text-ink/75">pump.fun pays a creator fee on every trade of your coin. You launch from your own wallet, so the fee is yours. One switch shares it or hands it back to traders.</p>
+          <ul className="mt-6 grid gap-2.5 text-[15.5px] font-semibold">
+            {['The split is written on pump.fun, not in our database.', 'PeoplePad never holds your fees or your keys.', 'Only the wallet that made the coin can change it.'].map(t => <li key={t} className="flex gap-2.5"><Check className="mt-0.5 size-[18px] shrink-0 text-up" strokeWidth={3} />{t}</li>)}
           </ul>
-        </Reveal>
-        <Reveal delay={120}>
-          <Liquid tilt={3} className="rounded-[40px] p-6 sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[17px] font-extrabold tracking-[-0.01em]">Where do the fees go?</p>
-              <Seg label="Where creator fees go" value={mode} onChange={setMode} options={[{ id: 'self', label: 'Keep them' }, { id: 'split', label: 'Share' }, { id: 'cashback', label: 'Cashback' }]} />
+        </div>
+        <div className="rounded-[22px] bg-white p-5 shadow-card sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[16px] font-bold">Where do the fees go?</p>
+            <Seg label="Where creator fees go" value={mode} onChange={setMode} options={[{ id: 'self', label: 'To me' }, { id: 'split', label: 'Share' }, { id: 'cashback', label: 'Cashback' }]} />
+          </div>
+          <FeeFlow shares={shares} className="mt-6" />
+          {mode === 'split' && (
+            <div className="slide-in mt-5">
+              <label className="flex items-center justify-between"><span>Share with whoever invited you</span><span className="tnum text-[16px] font-bold">{pct(inviter)}</span></label>
+              <input type="range" min={0} max={MAX_LAUNCHER_BPS} step={100} value={inviter} onChange={e => setInviter(Number(e.target.value))} className="mt-3 w-full !rounded-full !border-0 !p-0 !shadow-none accent-[#0B0B0C]" aria-label="Inviter share" />
+              <p className="mt-2 text-[13.5px] font-medium text-ink/65">Capped at {pct(MAX_LAUNCHER_BPS)}. You set it, never the person who invited you.</p>
             </div>
-            <FeeFlow shares={shares} className="mt-7" />
-            <div className={cn('grid transition-[grid-template-rows,opacity] duration-500', mode === 'split' ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')}>
-              <div className="overflow-hidden">
-                <label className="mt-6 flex items-center justify-between"><span>Share with whoever invited you</span><span className="tnum text-[17px] font-extrabold">{pct(inviter)}</span></label>
-                <input type="range" min={0} max={MAX_LAUNCHER_BPS} step={100} value={inviter} onChange={e => setInviter(Number(e.target.value))} tabIndex={mode === 'split' ? 0 : -1} className="mt-3 w-full !rounded-full !p-0 accent-[#06070A]" aria-label="Inviter share" />
-                <p className="mt-2 text-[14px] font-medium text-ink/75">Capped at {pct(MAX_LAUNCHER_BPS)}. The invited person sets it, never the inviter.</p>
-              </div>
-            </div>
-            <p className="rule mt-6 pt-5 text-[14.5px] font-medium leading-relaxed text-ink/75">
-              {mode === 'cashback' ? 'Cashback is a pump.fun launch setting. It is chosen when the coin is created and cannot be changed later.' : 'Shares are of the creator fee pump.fun collects for your coin. pump.fun sets that fee and it changes with market cap.'}
-            </p>
-            {status?.platform.wallet && (
-              <div className="sunk mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[22px] px-4 py-3.5">
-                <span><span className="block text-[13px] font-bold text-ink/75">PeoplePad treasury, read from Solana</span><span className="tnum text-[17px] font-extrabold">{treasury.data?.sol !== null && treasury.data?.sol !== undefined ? `${treasury.data.sol.toLocaleString('en-US', { maximumFractionDigits: 3 })} SOL` : status.preview ? 'Not read in preview' : 'Reading'}</span></span>
-                <CopyChip value={status.platform.wallet} label="Treasury address">{shortAddress(status.platform.wallet, 5)}</CopyChip>
-              </div>
-            )}
-          </Liquid>
-        </Reveal>
+          )}
+          <p className="rule mt-5 pt-4 text-[13.5px] font-medium leading-relaxed text-ink/65">
+            {mode === 'cashback' ? 'Cashback is a pump.fun launch setting. It is chosen when the coin is created and cannot be changed later.' : 'Shares are of the creator fee pump.fun collects for your coin. pump.fun sets that fee.'}
+          </p>
+        </div>
       </div>
     </section>
   );
 }
 
-const RULES = [
-  { icon: ScanFace, title: 'You start your own scan', line: 'A profile begins with a live camera or your own upload, from your own account.' },
-  { icon: AtSign, title: 'Invites carry nothing', line: 'Inviting someone sends a link. No face, no model and no coin exist until they sign in with X and agree.' },
-  { icon: Undo2, title: 'You can leave', line: 'Withdraw removes your page, photos and 3D double from PeoplePad. A coin already on Solana stays on Solana.' },
-];
-
-function Consent() {
+function InviteStrip() {
+  const navigate = useNavigate(); const [handle, setHandle] = useState<string>(''); const clean = cleanHandle(handle);
+  const go = (e: FormEvent) => { e.preventDefault(); navigate(validHandle(clean) ? `/invite?handle=${encodeURIComponent(clean)}` : '/invite'); };
   return (
-    <section className="page mt-28 sm:mt-44" id="rules">
-      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] lg:gap-16">
-        <Reveal className="lg:sticky lg:top-32">
-          <p className="lab">The one rule</p>
-          <h2 className="display mt-5 text-[15vw] leading-[0.88] sm:text-[104px] lg:text-[136px]">The mirror<br />asks <span className="chrome-text">first.</span></h2>
-          <p className="mt-8 max-w-xl text-[19px] font-medium leading-relaxed text-ink/80 sm:text-[22px]">Every story about the future ends with someone else owning your face. This one starts the other way round. Your likeness becomes an asset, and you are the only one who can issue it.</p>
-        </Reveal>
-        <ul className="grid gap-4">
-          <Reveal>
-            <Liquid tilt={5} className="rounded-[40px] p-2.5">
-              <div className="relative aspect-[5/4] overflow-hidden rounded-[31px] sm:aspect-[16/10]">
-                <img src="/brand/half.jpg" alt="" loading="lazy" decoding="async" className="size-full object-cover object-[50%_30%]" />
-                <SampleTag className="absolute left-3 top-3">Illustration · AI-made person</SampleTag>
-              </div>
-            </Liquid>
-          </Reveal>
-          {RULES.map((r, i) => (
-            <Reveal key={r.title} delay={i * 100}>
-              <li className="glass lift flex gap-4 rounded-[30px] p-5 sm:p-6">
-                <span className="orb size-12"><r.icon className="size-[22px]" /></span>
-                <span><span className="block text-[19px] font-extrabold tracking-[-0.015em]">{r.title}</span><span className="mt-1.5 block text-[16px] font-medium leading-relaxed text-ink/80">{r.line}</span></span>
-              </li>
-            </Reveal>
-          ))}
-          <Reveal delay={320}><Link to="/invite" className="press btn min-h-14 w-full px-6 text-[16px] sm:w-auto">Invite someone you know<ArrowRight className="size-4" /></Link></Reveal>
-        </ul>
+    <section className="page mt-24 sm:mt-32">
+      <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
+        <div>
+          <h2 className="editorial-title">Who should be here?</h2>
+          <p className="mt-4 max-w-md text-[17px] font-medium leading-relaxed text-ink/75">Send a trader, a streamer or a friend their seat. They get a link, nothing else. No page, picture or coin exists until they sign in with X and say yes.</p>
+        </div>
+        <form onSubmit={go} className="flex items-center gap-1.5 rounded-full border border-line bg-white p-1.5 shadow-card transition-colors focus-within:border-ink">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-mist"><AtSign className="size-5" /></span>
+          <input value={handle} onChange={e => setHandle(e.target.value)} maxLength={60} placeholder="their X handle" aria-label="Their X handle" autoCapitalize="none" autoCorrect="off" className="min-w-0 flex-1 !rounded-none !border-0 !bg-transparent !px-2 !py-2 !shadow-none" />
+          <button type="submit" className="btn min-h-11 shrink-0 px-5 text-[15px]">Invite<ArrowRight className="size-4" /></button>
+        </form>
       </div>
     </section>
   );
@@ -312,31 +216,26 @@ function Consent() {
 
 const SOON = [
   { icon: Radio, title: 'Go live', line: 'Stream from your page. Holders watch, tip and trade in one place.' },
-  { icon: BadgeCheck, title: 'Human bonus', line: 'Extra rewards for creators who prove there is a real person behind the coin.' },
-  { icon: FileBadge, title: 'Identity and docs', line: 'Prove you are you once, then reuse it for sign-ins and agreements.' },
-  { icon: Banknote, title: 'Salary streams', line: 'Get paid by the second in SOL or in your own coin.' },
-  { icon: AtSign, title: 'Fees to an X handle', line: 'Route fees to someone before they have a wallet. They claim by signing in with X.' },
+  { icon: AtSign, title: 'Fees to an X handle', line: 'Route fees to someone before they have a wallet.' },
+  { icon: BadgeCheck, title: 'Human bonus', line: 'Extra rewards for creators who prove a real person is behind the coin.' },
+  { icon: Banknote, title: 'Salary streams', line: 'Get paid by the second, in SOL or in your own coin.' },
+  { icon: FileBadge, title: 'Identity and docs', line: 'Prove you are you once, reuse it for sign-ins and agreements.' },
   { icon: Target, title: 'Missions', line: 'Holders fund a goal. You deliver it on camera.' },
   { icon: Briefcase, title: 'Brand deals', line: 'License your 3D double on your terms, paid on-chain.' },
-  { icon: Sparkles, title: 'Sponsored launches', line: 'The treasury covers the launch cost for selected humans.' },
+  { icon: Sparkles, title: 'Sponsored launches', line: 'The treasury covers the launch cost for selected people.' },
 ];
 
 function Soon() {
   return (
-    <section className="page mt-28 sm:mt-44" id="soon">
-      <Reveal><SectionHead label="Coming next" title="What unlocks next.">None of this is live yet. It is the order we are building in.</SectionHead></Reveal>
-      <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
-        {SOON.map((s, i) => (
-          <Reveal key={s.title} delay={(i % 4) * 80}>
-            <li className="group glass lift locked flex h-full flex-col rounded-[32px] p-6">
-              <div className="flex items-center justify-between">
-                <span className="orb size-12"><s.icon className="size-[22px]" /></span>
-                <span className="chip"><Lock className="lock-swing size-3.5" />Locked</span>
-              </div>
-              <h3 className="display mt-8 text-[26px]">{s.title}</h3>
-              <p className="mt-2.5 text-[15.5px] font-medium leading-relaxed text-ink/80">{s.line}</p>
-            </li>
-          </Reveal>
+    <section className="page mt-24 sm:mt-32" id="soon">
+      <h2 className="editorial-title">Coming next</h2>
+      <ul className="mt-7 grid gap-x-10 sm:grid-cols-2">
+        {SOON.map(s => (
+          <li key={s.title} className="flex items-center gap-4 border-t border-line py-4">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-mist"><s.icon className="size-[18px]" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-[16px] font-bold tracking-[-0.01em]">{s.title}</span><span className="block text-[14.5px] font-medium leading-snug text-ink/75">{s.line}</span></span>
+            <Lock className="size-4 shrink-0 text-ink/45" aria-label="Not available yet" />
+          </li>
         ))}
       </ul>
     </section>
@@ -347,11 +246,10 @@ export default function Home() {
   return (
     <>
       <Hero />
-      <Proof />
-      <Shelf />
-      <Steps />
+      <LiveBoard />
+      <WhatYouGet />
       <Fees />
-      <Consent />
+      <InviteStrip />
       <Soon />
     </>
   );

@@ -25,6 +25,13 @@ export type Relationship = 'self' | 'invited';
 export type FeeMode = 'self' | 'split' | 'cashback';
 export type PersonState = 'draft' | 'live' | 'hidden' | 'withdrawn';
 export type ModelState = 'queued' | 'generating' | 'ready' | 'failed';
+/** What a person is known for. They pick it themselves; the board filters by it. */
+export type Role = 'trader' | 'creator' | 'streamer' | 'founder' | 'builder' | 'artist' | 'athlete';
+export const ROLES: { id: Role; label: string; plural: string }[] = [
+  { id: 'trader', label: 'Trader', plural: 'Traders' }, { id: 'creator', label: 'Creator', plural: 'Creators' }, { id: 'streamer', label: 'Streamer', plural: 'Streamers' },
+  { id: 'founder', label: 'Founder', plural: 'Founders' }, { id: 'builder', label: 'Builder', plural: 'Builders' }, { id: 'artist', label: 'Artist', plural: 'Artists' }, { id: 'athlete', label: 'Athlete', plural: 'Athletes' },
+];
+export const roleLabel = (role: Role | null | undefined): string | null => ROLES.find(r => r.id === role)?.label ?? null;
 
 export interface Shareholder { address: string; bps: number }
 export interface ModelView { state: ModelState; progress: number; source: MediaKind; url: string | null; attemptsLeft: number; error: string | null; updatedAt: number }
@@ -41,7 +48,7 @@ export interface MediaView { url: string; at: number }
 /** A person's private draft, as its owner sees it. */
 export interface PersonDraft {
   id: string; state: PersonState; relationship: Relationship; slug: string | null;
-  displayName: string; ticker: string; bio: string;
+  displayName: string; ticker: string; bio: string; role: Role | null;
   consent: { adult: boolean; self: boolean; likeness: boolean; at: number } | null;
   photos: Partial<Record<PhotoView, { at: number; source: 'camera' | 'upload'; url: string }>>;
   media: Partial<Record<MediaKind, MediaView>>;
@@ -50,7 +57,7 @@ export interface PersonDraft {
   coin: CoinView | null; createdAt: number; updatedAt: number;
 }
 export interface PublicPerson {
-  slug: string; displayName: string; ticker: string; bio: string; relationship: Relationship;
+  slug: string; displayName: string; ticker: string; bio: string; role: Role | null; relationship: Relationship;
   x: { handle: string; name: string; avatar: string | null } | null; wallet: string | null;
   media: Partial<Record<MediaKind, MediaView>>; coinImage: MediaKind; modelUrl: string | null;
   coin: CoinView | null; publishedAt: number; number: number;
@@ -58,8 +65,12 @@ export interface PublicPerson {
 export interface Market {
   mint: string; priceUsd: number | null; marketCapUsd: number | null; volume24hUsd: number | null;
   /** 0..1 progress along the pump.fun bonding curve, or 1 once graduated. */
-  curve: number | null; graduated: boolean; holders: number | null; updatedAt: number; source: 'pump' | 'gecko' | 'none';
+  curve: number | null; graduated: boolean; holders: number | null; updatedAt: number;
+  /** `preview` marks a simulated market on a preview build. */
+  source: 'pump' | 'gecko' | 'none' | 'preview';
 }
+/** One person's line on the board. Empty until a coin has market data. */
+export interface Quote { capUsd: number | null; change24h: number | null; spark: number[] }
 export interface Candle { time: number; open: number; high: number; low: number; close: number; volume: number }
 export interface Me {
   id: string; wallet: string | null; x: { handle: string; name: string; avatar: string | null } | null; operator: boolean;

@@ -1,7 +1,8 @@
 import { ApiError, b58, isAddress, tryFetch, unb64 } from './util.ts';
 import type { Config } from './config.ts';
 import type { Store } from './store.ts';
-import { NATIVE_MINT, type Candle, type Market, type Shareholder } from '../shared/types.ts';
+import { NATIVE_MINT, type Candle, type Market, type Quote, type Shareholder } from '../shared/types.ts';
+import { quoteFrom, simQuote } from './sim.ts';
 
 /**
  * pump.fun integration. Transactions are built by pump.fun's own agent API (fun-block.pump.fun) and signed in the
@@ -129,4 +130,21 @@ export async function candles(cfg: Config, store: Store, mint: string): Promise<
   }
   await store.set('cache', `ohlcv:${mint}`, { at: Date.now(), rows }).catch(() => undefined);
   return rows;
+}
+
+/**
+ * Board summaries for a page of people. Simulated coins get the preview series. Real coins use what is already cached,
+ * and at most six stale ones are refreshed per request so a full board never fans out into dozens of upstream calls.
+ */
+export async function quotes(cfg: Config, store: Store, docs: { slug: string | null; coin: { mint: string; preview?: boolean } | null }[]): Promise<Record<string, Quote>> {
+  const out: Record<string, Quote> = {}; let budget = 6;
+  await Promise.all(docs.map(async d => {
+    if (!d.slug || !d.coin) return;
+    if (d.coin.preview) { if (cfg.mock) out[d.slug] = simQuote(d.coin.mint); return; }
+    let m = await store.get<Market>('cache', `market:${d.coin.mint}`);
+    if ((!m || Date.now() - m.updatedAt > 120_000) && budget-- > 0) m = await market(cfg, store, d.coin.mint);
+    const rows = (await store.get<{ at: number; rows: Candle[] }>('cache', `ohlcv:${d.coin.mint}`))?.rows ?? [];
+    out[d.slug] = quoteFrom(rows, m?.marketCapUsd ?? null);
+  }));
+  return out;
 }

@@ -4,6 +4,7 @@ import { checkFrame } from '@/lib/frameCheck';
 import { PT, useArScan, viewMatches, type ArFrame } from '@/lib/arScan';
 import { ArOverlay } from '@/three/ArOverlay';
 import { cn } from '@/lib/utils';
+import { FRAMED, useSrc } from '@/lib/asset';
 import type { PhotoView } from '@shared/types';
 import { Spinner } from './ui';
 
@@ -44,8 +45,8 @@ const COPY: Record<PhotoView, { title: string; idle: string; guide: string }> = 
  * Live capture for one photo. The camera opens only after a tap. An on-device tracker draws green triangles over the
  * face or body, and the shutter fires by itself once the pose is right, sharp and well lit. Upload is the other route.
  */
-export function Capture({ view, existing, busy, onPhoto }: { view: PhotoView; existing?: string; busy: boolean; onPhoto: (blob: Blob, source: 'camera' | 'upload') => Promise<void> }) {
-  const copy = COPY[view];
+export function Capture({ view, existing: existingUrl, busy, onPhoto }: { view: PhotoView; existing?: string; busy: boolean; onPhoto: (blob: Blob, source: 'camera' | 'upload') => Promise<void> }) {
+  const copy = COPY[view]; const existing = useSrc(existingUrl);
   const [cam, setCam] = useState<Cam>('off'); const [facing, setFacing] = useState<'user' | 'environment'>(view === 'face' ? 'user' : 'environment');
   const [live, setLive] = useState<{ light: 'dark' | 'bright' | 'ok'; sharp: boolean } | null>(null);
   const [hold, setHold] = useState<number>(0); const [flash, setFlash] = useState<boolean>(false); const [error, setError] = useState<string | null>(null);
@@ -106,7 +107,7 @@ export function Capture({ view, existing, busy, onPhoto }: { view: PhotoView; ex
 
   return (
     <div>
-      <div ref={stage} className={cn('cam-stage relative mx-auto w-full overflow-hidden rounded-[30px] shadow-[0_0_0_1.5px_#fff,0_0_0_2.5px_rgba(12,13,16,.14),0_40px_70px_-36px_rgba(20,24,40,.6)]', view === 'face' ? 'aspect-[4/5] max-w-[460px]' : 'aspect-[3/4] max-w-[460px]')}>
+      <div ref={stage} className={cn('cam-stage relative mx-auto w-full overflow-hidden rounded-[24px] shadow-[0_0_0_1.5px_#fff,0_0_0_2.5px_rgba(12,13,16,.14),0_40px_70px_-36px_rgba(20,24,40,.6)]', view === 'face' ? 'aspect-[4/5] max-w-[460px]' : 'aspect-[3/4] max-w-[460px]')}>
         {cam === 'on' || cam === 'starting' ? (
           <>
             <video ref={video} playsInline muted autoPlay className={cn('absolute inset-0 size-full object-cover', mirror && '-scale-x-100')} />
@@ -126,7 +127,7 @@ export function Capture({ view, existing, busy, onPhoto }: { view: PhotoView; ex
               </button>
               <button type="button" onClick={stop} aria-label="Close camera" className="press flex h-12 items-center justify-center rounded-full bg-black/50 px-4 text-[13px] font-bold text-white backdrop-blur">Close</button>
             </div>
-            <span className="absolute bottom-[104px] left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap font-mono text-[12px] font-bold text-white/70"><Triangle className="size-3 text-[#2EE584]" />{ar.status === 'loading' ? 'Loading tracker' : ar.status === 'ready' ? `${ar.info.label || 'Tracking'} · on device` : ar.status === 'error' ? 'Tracker off · use the button' : 'Tracker'}</span>
+            <span className="absolute bottom-[104px] left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap text-[12px] font-bold text-white/70"><Triangle className="size-3 text-[#2EE584]" />{ar.status === 'loading' ? 'Loading tracker' : ar.status === 'ready' ? `${ar.info.label || 'Tracking'} · on device` : ar.status === 'error' ? 'Tracker off · use the button' : 'Tracker'}</span>
           </>
         ) : existing ? (
           <>
@@ -141,15 +142,17 @@ export function Capture({ view, existing, busy, onPhoto }: { view: PhotoView; ex
             <div className="viewfinder pointer-events-none absolute inset-5 !text-white/75"><span /><span /><span /><span /></div>
             <div className="sweep-line !left-[12%] !right-[12%]" aria-hidden />
             <span className="flex size-16 items-center justify-center rounded-full bg-white/10 shadow-[inset_0_0_0_1.5px_rgba(255,255,255,.25)]"><Camera className="size-7" /></span>
-            <p className="max-w-[280px] text-[15px] font-medium leading-relaxed text-white/75">{cam === 'denied' ? 'Camera access is blocked for this site. Allow it in your browser settings, or upload a photo.' : cam === 'none' ? 'No camera was found on this device. Upload a photo instead.' : copy.idle}</p>
-            <button type="button" onClick={() => void start(facing)} disabled={busy} className="press flex min-h-12 items-center gap-2.5 rounded-full bg-white px-6 text-[15px] font-bold text-ink shadow-[0_20px_40px_-18px_rgba(0,0,0,.8)]"><Camera className="size-4" />Open camera</button>
+            <p className="max-w-[280px] text-[15px] font-medium leading-relaxed text-white/75">{FRAMED ? 'This embedded preview cannot open a camera. Upload a photo here. On the site itself the camera tracks your face and takes the shot.' : cam === 'denied' ? 'Camera access is blocked for this site. Allow it in your browser settings, or upload a photo.' : cam === 'none' ? 'No camera was found on this device. Upload a photo instead.' : copy.idle}</p>
+            {FRAMED
+              ? <button type="button" onClick={() => file.current?.click()} disabled={busy} className="press flex min-h-12 items-center gap-2.5 rounded-full bg-white px-6 text-[15px] font-bold text-ink"><ImagePlus className="size-4" />Upload a photo</button>
+              : <button type="button" onClick={() => void start(facing)} disabled={busy} className="press flex min-h-12 items-center gap-2.5 rounded-full bg-white px-6 text-[15px] font-bold text-ink"><Camera className="size-4" />Open camera</button>}
           </div>
         )}
         {busy && cam !== 'on' && <div className="absolute inset-0 flex items-center justify-center bg-black/55 text-[14px] font-bold text-white backdrop-blur-sm"><Spinner className="mr-2.5" />Checking your photo</div>}
       </div>
       <div className="mx-auto mt-4 flex max-w-[460px] flex-wrap items-center justify-between gap-3">
-        <button type="button" onClick={() => file.current?.click()} disabled={busy} className="press btn-ghost min-h-11 px-4 text-[14px]"><ImagePlus className="size-4" />Upload a photo instead</button>
-        <span className="font-mono text-[12.5px] font-bold text-ink/65">Location data is removed</span>
+        {FRAMED ? <span /> : <button type="button" onClick={() => file.current?.click()} disabled={busy} className="press btn-ghost min-h-11 px-4 text-[14px]"><ImagePlus className="size-4" />Upload a photo instead</button>}
+        <span className="text-[12.5px] font-bold text-ink/65">Location data is removed</span>
         <input ref={file} type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
       </div>
       {error && <p role="alert" className="slide-in mx-auto mt-3 max-w-[460px] rounded-2xl bg-down/10 px-4 py-3 text-[14px] font-semibold text-[#B4232A] shadow-[inset_0_0_0_1px_rgba(229,72,77,.25)]">{error}</p>}
