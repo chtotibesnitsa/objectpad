@@ -4,6 +4,7 @@
   "installCommand": "cd web-handlesend && bun install --frozen-lockfile",
   "buildCommand": "cd web-handlesend && bun run build",
   "outputDirectory": "web-handlesend/dist",
+  "git": { "deploymentEnabled": { "claude/**": false } },
   "rewrites": [
     {
       "source": "/api/:path*",
