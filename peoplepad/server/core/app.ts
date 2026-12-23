@@ -6,6 +6,7 @@ import * as people from './people.ts';
 import { answerInvite, createInvite, listInvites, previewInvite } from './invites.ts';
 import { balance, candles, market, quotes, swapTx } from './pump.ts';
 import { simCandles, simMarket } from './sim.ts';
+import { callOut, declineCallout, listCallouts } from './callouts.ts';
 import { ERRORS, SOL, type Me, type Status } from '../shared/types.ts';
 
 export type Handler = (request: Request) => Promise<Response>;
@@ -39,6 +40,7 @@ export function createApp(store: Store, env: Env): Handler {
         preview: cfg.mock,
         providers: { images: cfg.mock || !!cfg.gatewayKey, vision: cfg.mock || !!cfg.gatewayKey, mesh: cfg.mock || !!cfg.meshyKey, x: cfg.mock || !!cfg.xClientId, launch: cfg.mock || cfg.launchEnabled, ipfs: !!cfg.pinataJwt },
         platform: { wallet: cfg.platformWallet, bps: cfg.platformBps }, people: await store.count('people', { k1: 'live' }), genesis: await people.genesis(store), coin: cfg.coin, links: { x: cfg.xUrl },
+        sponsor: { enabled: cfg.mock || !!cfg.treasuryKey, sol: cfg.sponsorLamports / SOL },
       };
       return json(status, 200, { 'Cache-Control': 'public, max-age=15' });
     }
@@ -61,6 +63,7 @@ export function createApp(store: Store, env: Env): Handler {
       if (m === 'POST' && c === 'media' && d) return json(await draft(await people.makeMedia(cfg, store, user, d)));
       if (m === 'POST' && c === 'model') return json(await draft(await people.startModel(cfg, store, user, await readJson(request))));
       if (m === 'GET' && c === 'model') return json(await draft(await people.pollModel(cfg, store, user)));
+      if (m === 'POST' && c === 'sponsor') return json(await draft(await people.sponsorLaunch(cfg, store, user)));
       if (m === 'POST' && c === 'launch' && !d) return json(await people.prepareLaunch(cfg, store, origin, user, await readJson(request)));
       if (m === 'POST' && c === 'launch' && d === 'confirm') return json(await draft(await people.confirmLaunch(cfg, store, user, await readJson(request))));
       if (m === 'GET' && c === 'fees') { const p = await people.getPerson(store, user.id); const split = p?.coin && user.wallet ? people.splitFor(cfg, p, user.wallet) : null; return json({ needed: !!split && !p?.coin?.sharing, shareholders: split }); }
@@ -76,7 +79,7 @@ export function createApp(store: Store, env: Env): Handler {
     // Public directory
     if (is('GET', '/people')) {
       const docs = await people.listDocs(store, Number(url.searchParams.get('limit') ?? 24), Number(url.searchParams.get('offset') ?? 0));
-      return json({ people: await Promise.all(docs.map(d => people.publicView(store, d))), quotes: await quotes(cfg, store, docs) }, 200, { 'Cache-Control': 'public, max-age=10' });
+      return json({ people: await Promise.all(docs.map(d => people.publicView(store, d))), quotes: await quotes(cfg, store, docs) }, 200, { 'Cache-Control': cfg.mock ? 'no-store' : 'public, max-age=10' });
     }
     if (a === 'people' && b) {
       const p = await people.personBySlug(store, b); if (!p) throw new ApiError('NOT_FOUND', 404);
@@ -110,6 +113,11 @@ export function createApp(store: Store, env: Env): Handler {
       if (m === 'GET' && !c) return json(await previewInvite(store, b));
       if (m === 'POST' && (c === 'accept' || c === 'decline')) { const p = await answerInvite(cfg, store, await requireUser(cfg, store, request), b, c === 'accept'); return json({ person: p ? await draft(p) : null }); }
     }
+
+    // Call-outs: a public ask for someone to join. Only a handle and a count.
+    if (is('GET', '/callouts')) return json({ callouts: await listCallouts(cfg, store, Number(url.searchParams.get('limit') ?? 40)) }, 200, { 'Cache-Control': 'public, max-age=10' });
+    if (is('POST', '/callouts')) return json(await callOut(store, await requireUser(cfg, store, request), await readJson(request)));
+    if (m === 'DELETE' && a === 'callouts' && b && !c) { await declineCallout(store, await requireUser(cfg, store, request), b); return json({ ok: true }); }
 
     // Operators
     if (a === 'admin') {

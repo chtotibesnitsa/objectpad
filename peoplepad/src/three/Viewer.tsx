@@ -52,7 +52,7 @@ export default function Viewer({ src, className, label = '3D double', controls =
           </Canvas>
         </Suspense>
       </Boundary>
-      <span className="chip pointer-events-none absolute left-4 top-4">{label}</span>
+      {label && <span className="chip pointer-events-none absolute left-4 top-4">{label}</span>}
       {controls && (
         <div className="raised absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-1 rounded-full p-1">
           <button type="button" onClick={() => setRotate(!rotate)} aria-pressed={rotate} aria-label={rotate ? 'Pause rotation' : 'Rotate'} className="press flex size-10 items-center justify-center rounded-full hover:bg-ink/5">{rotate ? <Pause className="size-4" /> : <RotateCw className="size-4" />}</button>

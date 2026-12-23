@@ -19,6 +19,10 @@ export interface Config {
   coin: { mint: string; symbol: string } | null;
   xUrl: string | null;
   limits: { userImagesPerDay: number; imagesPerDay: number; modelsPerDay: number };
+  /** X handles the operator wants on the call-out board from day one. */
+  callouts: string[];
+  /** Treasury wallet secret (base58). When set, the treasury can cover the cost of a person's launch. */
+  treasuryKey: string; sponsorLamports: number; sponsorsPerDay: number;
 }
 
 const list = (v: string | undefined): string[] => (v ?? '').split(',').map(s => s.trim()).filter(Boolean);
@@ -49,5 +53,8 @@ export function loadConfig(env: Env): Config {
     coin: coinMint ? { mint: coinMint, symbol: (env.PP_COIN_SYMBOL ?? 'PEOPLE').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10) || 'PEOPLE' } : null,
     xUrl: /^https:\/\/(x|twitter)\.com\/[A-Za-z0-9_]{1,15}$/.test(env.PP_X_URL ?? '') ? env.PP_X_URL as string : null,
     limits: { userImagesPerDay: int(env.PP_USER_DAILY_IMAGES, 12), imagesPerDay: int(env.PP_DAILY_IMAGES, 600), modelsPerDay: int(env.PP_DAILY_MODELS, 120) },
+    callouts: list(env.PP_CALLOUTS).map(h => h.replace(/^@/, '')).filter(h => /^[A-Za-z0-9_]{1,15}$/.test(h)).slice(0, 40),
+    treasuryKey: (env.PP_TREASURY_KEY ?? '').trim(),
+    sponsorLamports: Math.round(Math.min(0.2, Math.max(0.005, Number(env.PP_SPONSOR_SOL) || 0.03)) * 1_000_000_000), sponsorsPerDay: int(env.PP_SPONSORS_PER_DAY, 50),
   };
 }

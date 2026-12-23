@@ -7,6 +7,7 @@ import { b58, b64, cleanJpeg, isAddress, unb58 } from '../core/util.ts';
 import { shareholders, slugify, tickerOf } from '../shared/types.ts';
 import { seedPreview } from '../core/seed.ts';
 import { previewUrl, simCandles } from '../core/sim.ts';
+import { addressOf, transferTx } from '../core/solana.ts';
 
 const FACE = new Uint8Array(readFileSync(new URL('./fixtures/face.jpg', import.meta.url)));
 const ORIGIN = 'http://localhost:8090';
@@ -164,4 +165,52 @@ test('preview board: seeded people, simulated quotes, and a role only from the a
   assert.equal((await c.call('PATCH', '/me/person', { token: me.token, body: { role: 'wizard' } })).status, 400);
   const ok = await c.call('PATCH', '/me/person', { token: me.token, body: { role: 'trader' } }); assert.equal(ok.status, 200); assert.equal(ok.data.role, 'trader');
   assert.equal((await c.call('PATCH', '/me/person', { token: me.token, body: { role: null } })).data.role, null);
+});
+
+test('call-outs: a handle and a count, one voice per account, and the owner can close it for good', async () => {
+  const c = client({ PP_CALLOUTS: 'featured_one,@featured_two,not a handle' });
+  assert.equal((await c.call('POST', '/callouts', { body: { handle: 'someone' } })).status, 401, 'calling out needs an account');
+  const a = await c.signIn(); const b = await c.signIn();
+  assert.equal((await c.call('POST', '/callouts', { token: a.token, body: { handle: 'no spaces allowed' } })).data.error, 'HANDLE_INVALID');
+  assert.equal((await c.call('POST', '/callouts', { token: a.token, body: { handle: '@Grace_H' } })).data.callers, 1);
+  assert.equal((await c.call('POST', '/callouts', { token: a.token, body: { handle: 'grace_h' } })).data.callers, 1, 'the same account counts once');
+  assert.equal((await c.call('POST', '/callouts', { token: b.token, body: { handle: 'GRACE_H' } })).data.callers, 2);
+  const list = (await c.call('GET', '/callouts')).data.callouts;
+  assert.deepEqual(list.map((x: any) => [x.handle, x.callers, x.state]), [['Grace_H', 2, 'open'], ['featured_one', 0, 'open'], ['featured_two', 0, 'open']]);
+  assert.deepEqual(Object.keys(list[0]).sort(), ['callers', 'createdAt', 'handle', 'slug', 'state'], 'a call-out carries nothing else about the person');
+  assert.deepEqual((await c.call('GET', '/people')).data.people, [], 'a call-out creates no page');
+
+  // Someone else cannot close it; the owner of the X account can, and then it cannot be reopened.
+  const other = await c.xSignIn('someone_else'); assert.equal((await c.call('DELETE', '/callouts/grace_h', { token: other.token! })).status, 403);
+  const grace = await c.xSignIn('grace_h'); assert.equal((await c.call('DELETE', '/callouts/grace_h', { token: grace.token! })).status, 200);
+  assert.equal((await c.call('GET', '/callouts')).data.callouts.some((x: any) => x.handle.toLowerCase() === 'grace_h'), false);
+  assert.equal((await c.call('POST', '/callouts', { token: a.token, body: { handle: 'grace_h' } })).data.error, 'CALLOUT_CLOSED');
+});
+
+test('treasury transfer: the signed bytes match what @solana/web3.js builds', async () => {
+  const web3 = await import('@solana/web3.js');
+  const from = web3.Keypair.generate(); const to = web3.Keypair.generate().publicKey; const blockhash = b58(crypto.getRandomValues(new Uint8Array(32)));
+  const ref = new web3.Transaction({ feePayer: from.publicKey, recentBlockhash: blockhash }).add(web3.SystemProgram.transfer({ fromPubkey: from.publicKey, toPubkey: to, lamports: 30_000_000 }));
+  ref.sign(from);
+  for (const secret of [b58(from.secretKey), b58(from.secretKey.slice(0, 32))]) {
+    const ours = await transferTx(secret, to.toBase58(), 30_000_000n, blockhash);
+    assert.equal(ours.transaction, b64(new Uint8Array(ref.serialize())));
+    assert.equal(ours.from, from.publicKey.toBase58()); assert.equal(await addressOf(secret), from.publicKey.toBase58());
+    assert.equal(ours.signature, b58(new Uint8Array(ref.signature!)));
+  }
+  await assert.rejects(transferTx('not-a-key', to.toBase58(), 1n, blockhash));
+});
+
+test('treasury-paid launch: off without a key, once per person, and never for an unfinished draft', async () => {
+  const real = client({ PP_MOCK: '' }); const r = await real.signIn(); await real.call('POST', '/me/person', { token: r.token }); await real.call('POST', '/me/person/consent', { token: r.token, body: { adult: true, self: true, likeness: true } });
+  assert.equal((await real.call('GET', '/status')).data.sponsor.enabled, false);
+  assert.equal((await real.call('POST', '/me/person/sponsor', { token: r.token })).data.error, 'SPONSOR_OFF');
+
+  const c = client(); const u = await c.signIn(); const t = u.token; assert.equal((await c.call('GET', '/status')).data.sponsor.enabled, true);
+  await c.call('POST', '/me/person', { token: t }); await c.call('POST', '/me/person/consent', { token: t, body: { adult: true, self: true, likeness: true } });
+  assert.equal((await c.call('POST', '/me/person/sponsor', { token: t })).data.error, 'NOT_READY', 'no picture, name or ticker yet');
+  await c.call('PUT', '/me/person/photos/face', { token: t, bytes: FACE, headers: { 'x-source': 'camera' } }); await c.call('POST', '/me/person/media/portrait', { token: t });
+  await c.call('PATCH', '/me/person', { token: t, body: { displayName: 'Ada Byron', ticker: 'ADA' } });
+  const paid = await c.call('POST', '/me/person/sponsor', { token: t }); assert.equal(paid.status, 200); assert.equal(paid.data.sponsored.sol, 0.03); assert.equal(paid.data.sponsored.signature, null, 'a preview sends nothing');
+  assert.equal((await c.call('POST', '/me/person/sponsor', { token: t })).data.error, 'SPONSOR_USED');
 });

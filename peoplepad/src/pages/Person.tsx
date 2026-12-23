@@ -86,12 +86,12 @@ function FeeCard({ person }: { person: PublicPerson }) {
 }
 
 function Others({ slug }: { slug: string }) {
-  const board = usePeople(12); const list = (board.data?.people ?? []).filter(p => p.slug !== slug).slice(0, 5);
+  const board = usePeople(60, !!useSession().status?.preview); const list = (board.data?.people ?? []).filter(p => p.slug !== slug).slice(0, 5);
   if (list.length < 2) return null;
   return (
     <section className="mt-16 border-t border-line pt-10 sm:mt-20">
       <div className="flex items-end justify-between gap-4"><h2 className="display text-[26px] sm:text-[32px]">More people</h2><Link to="/people" className="flex items-center gap-1.5 text-[15px] font-bold">See everyone<ArrowRight className="size-4" /></Link></div>
-      <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-5">{list.map(p => <PersonCard key={p.slug} person={p} quote={board.data?.quotes[p.slug]} />)}</div>
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">{list.map(p => <PersonCard key={p.slug} person={p} quote={board.data?.quotes[p.slug]} />)}</div>
     </section>
   );
 }

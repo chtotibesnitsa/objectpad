@@ -80,6 +80,10 @@ Recommended:
 | `PINATA_JWT` | Pins coin metadata and the coin picture to IPFS. Without it, metadata is served from `<PP_ORIGIN>/api/meta/…`. |
 | `PP_PLATFORM_WALLET` | Treasury wallet. When set, it receives `PP_PLATFORM_BPS` of creator fees through pump.fun fee sharing. |
 | `PP_PLATFORM_BPS` | Treasury share in basis points. Default 1000 (10%), maximum 2000. |
+| `PP_TREASURY_KEY` | Secret key of the wallet that pays for launches (base58, 64 bytes, or a 32 byte seed). When set, each person can ask once for `PP_SPONSOR_SOL` to be sent to their wallet before they launch. Keep only what you are willing to hand out in this wallet. Never commit it. |
+| `PP_SPONSOR_SOL` | SOL sent per person. Default 0.03, limited to 0.005 to 0.2. |
+| `PP_SPONSORS_PER_DAY` | Daily cap on treasury-paid launches. Default 50. |
+| `PP_CALLOUTS` | Comma list of X handles shown on the call-out board before anyone calls them, for example `handle_one,handle_two`. A call-out is a handle and a count only. |
 | `PP_SESSION_SECRET` | 32+ random characters. If unset, one is generated and stored in the database. |
 | `PP_OPERATORS` | Comma-separated wallet addresses allowed to read reports and hide pages. |
 | `PP_COIN_MINT`, `PP_COIN_SYMBOL`, `PP_X_URL` | The PeoplePad coin and X account, shown in the header and footer. |
@@ -99,3 +103,5 @@ fee for creating the coin is paid by the person's wallet.
 - pump.fun and Solana mainnet calls were written from pump.fun's published API reference and could not be reached from
   the build machine. The first real launch should be done with a small wallet before the site is announced.
 - X sign-in needs a real X app to test.
+- The treasury transfer is checked byte for byte against `@solana/web3.js` in the tests, but it has not been sent on
+  mainnet. Try it once with a small balance first.

@@ -54,6 +54,8 @@ export interface PersonDraft {
   media: Partial<Record<MediaKind, MediaView>>;
   coinImage: MediaKind; model: ModelView | null;
   fee: FeeChoice; invitedBy: { name: string; wallet: string | null } | null;
+  /** Set once the treasury has covered this person's launch cost. */
+  sponsored: { at: number; sol: number; signature: string | null } | null;
   coin: CoinView | null; createdAt: number; updatedAt: number;
 }
 export interface PublicPerson {
@@ -70,7 +72,9 @@ export interface Market {
   source: 'pump' | 'gecko' | 'none' | 'preview';
 }
 /** One person's line on the board. Empty until a coin has market data. */
-export interface Quote { capUsd: number | null; change24h: number | null; spark: number[] }
+export interface Quote { priceUsd: number | null; capUsd: number | null; change24h: number | null; spark: number[] }
+/** A public request for a person to join: their X handle and how many accounts asked. Nothing about them is made. */
+export interface Callout { handle: string; callers: number; state: 'open' | 'joined'; slug: string | null; createdAt: number }
 export interface Candle { time: number; open: number; high: number; low: number; close: number; volume: number }
 export interface Me {
   id: string; wallet: string | null; x: { handle: string; name: string; avatar: string | null } | null; operator: boolean;
@@ -84,6 +88,8 @@ export interface Status {
   people: number; genesis: { slots: number; taken: number };
   coin: { mint: string; symbol: string } | null;
   links: { x: string | null };
+  /** Treasury-paid launches: whether they are on, and how much SOL the treasury sends to cover one. */
+  sponsor: { enabled: boolean; sol: number };
 }
 export interface InvitePreview {
   handle: string; note: string; invitedBy: string; launcherBps: number; state: 'pending' | 'accepted' | 'declined' | 'expired'; expiresAt: number;
@@ -127,6 +133,11 @@ export const ERRORS: Record<string, string> = {
   UNAUTHORIZED: 'Your session expired. Connect your wallet again.',
   NOT_FOUND: 'We could not find that.',
   RATE_LIMITED: 'Too many attempts. Wait a minute and try again.',
+  CALLOUT_CLOSED: 'That person asked not to be listed here.',
+  SPONSOR_OFF: 'Treasury-paid launches are not switched on yet.',
+  SPONSOR_USED: 'The treasury already covered your launch.',
+  SPONSOR_BUDGET: 'The treasury has covered all of today\u2019s launches. Try again tomorrow, or pay the network fee yourself.',
+  SPONSOR_UNAVAILABLE: 'The treasury could not send right now. Nothing was charged. Try again in a minute.',
   BAD_REQUEST: 'That request was not valid.',
   WALLET_INVALID: 'That is not a valid Solana wallet address.',
   SIGNATURE_INVALID: 'The signature did not match this wallet. Nothing was saved.',

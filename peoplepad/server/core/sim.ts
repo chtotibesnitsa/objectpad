@@ -21,10 +21,15 @@ function priceAt(sh: ReturnType<typeof shape>, bucket: number): number {
   return sh.base * Math.exp(wave) * (1 + (noise(sh.s, bucket) - 0.5) * 0.02);
 }
 
+/** The price at a moment: the five-minute series, eased between its points, with a small flutter every few seconds. */
+function priceNow(sh: ReturnType<typeof shape>, now: number): number {
+  const t = now / 1000 / STEP; const b = Math.floor(t); const f = t - b; const a = priceAt(sh, b); const z = priceAt(sh, b + 1);
+  return (a + (z - a) * f) * (1 + (noise(sh.s, Math.floor(now / 3000) + 11_000_000) - 0.5) * 0.006);
+}
 export function simCandles(mint: string, now = Date.now()): Candle[] {
   const sh = shape(mint); const last = Math.floor(now / 1000 / STEP); const out: Candle[] = [];
   for (let b = last - DAY_STEPS + 1; b <= last; b++) {
-    const open = priceAt(sh, b); const close = priceAt(sh, b + 1); const wick = 1 + noise(sh.s, b + 7_000_000) * 0.012;
+    const open = priceAt(sh, b); const close = b === last ? priceNow(sh, now) : priceAt(sh, b + 1); const wick = 1 + noise(sh.s, b + 7_000_000) * 0.012;
     out.push({ time: b * STEP, open, close, high: Math.max(open, close) * wick, low: Math.min(open, close) / wick, volume: 40 + noise(sh.s, b + 3_000_000) ** 3 * 2_400 });
   }
   return out;
@@ -35,10 +40,10 @@ export function simMarket(mint: string, now = Date.now()): Market {
 }
 /** Board summary from candles: market cap, 24 h change and a 24-point sparkline. */
 export function quoteFrom(rows: Candle[], capUsd: number | null): Quote {
-  if (rows.length < 2) return { capUsd, change24h: null, spark: [] };
+  if (rows.length < 2) return { priceUsd: capUsd === null ? null : capUsd / SUPPLY, capUsd, change24h: null, spark: [] };
   const day = rows.filter(r => r.time >= rows[rows.length - 1].time - 86_400); const first = day[0].open; const last = day[day.length - 1].close;
   const spark: number[] = []; for (let i = 0; i < 24; i++) spark.push(day[Math.min(day.length - 1, Math.round(i * (day.length - 1) / 23))].close);
-  return { capUsd, change24h: first > 0 ? (last - first) / first : null, spark };
+  return { priceUsd: last, capUsd, change24h: first > 0 ? (last - first) / first : null, spark };
 }
 export const simQuote = (mint: string, now = Date.now()): Quote => { const rows = simCandles(mint, now); return quoteFrom(rows, rows[rows.length - 1].close * SUPPLY); };
 

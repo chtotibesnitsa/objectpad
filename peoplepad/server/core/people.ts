@@ -5,6 +5,8 @@ import type { User } from './auth.ts';
 import { generateImage, screenPhoto } from './ai.ts';
 import { meshCreate, meshDownload, meshStatus } from './mesh.ts';
 import { createCoinTx, publishMetadata, sharingConfigTx, verifyTx } from './pump.ts';
+import { sendFromTreasury } from './solana.ts';
+import { answerCallout } from './callouts.ts';
 import { GENESIS_SLOTS, MAX_LAUNCHER_BPS, MEDIA_KINDS, MODEL_ATTEMPTS, ROLES, SOL, shareholders, slugify, tickerOf, validTicker, type ActivityEvent, type CoinView, type FeeChoice, type MediaKind, type ModelState, type PersonDraft, type PersonState, type Role, type PhotoView, type PublicPerson, type Relationship } from '../shared/types.ts';
 
 interface StoredPhoto { key: string; at: number; source: 'camera' | 'upload'; width: number; height: number }
@@ -18,6 +20,7 @@ export interface PersonDoc {
   model: StoredModel | null; fee: FeeChoice;
   launcher: { userId: string; wallet: string | null; name: string } | null;
   pending: { mint: string; at: number; preview: boolean; cashback: boolean } | null;
+  sponsored?: { at: number; sol: number; signature: string | null } | null;
   coin: CoinView | null; hiddenReason: string | null; createdAt: number; updatedAt: number; publishedAt: number | null;
 }
 const PHOTO_LIMIT = 3_500_000; const DAY = 86_400_000; const MODEL_TIMEOUT = 25 * 60_000;
@@ -38,7 +41,7 @@ export async function draftView(store: Store, secret: string, p: PersonDoc): Pro
   return {
     id: p.id, state: p.state, relationship: p.relationship, slug: p.slug, displayName: p.displayName, ticker: p.ticker, bio: p.bio, role: p.role ?? null, consent: p.consent, photos, media, coinImage: p.coinImage,
     model: p.model ? { state: p.model.state, progress: p.model.progress, source: p.model.source, url: p.model.key ? store.publicUrl(p.model.key) : null, attemptsLeft: Math.max(0, MODEL_ATTEMPTS - p.model.attempts), error: p.model.error, updatedAt: p.model.updatedAt } : null,
-    fee: p.fee, invitedBy: p.launcher ? { name: p.launcher.name, wallet: p.launcher.wallet } : null, coin: p.coin, createdAt: p.createdAt, updatedAt: p.updatedAt,
+    fee: p.fee, invitedBy: p.launcher ? { name: p.launcher.name, wallet: p.launcher.wallet } : null, sponsored: p.sponsored ?? null, coin: p.coin, createdAt: p.createdAt, updatedAt: p.updatedAt,
   };
 }
 export async function publicView(store: Store, p: PersonDoc): Promise<PublicPerson> {
@@ -159,6 +162,29 @@ async function claimSlug(store: Store, p: PersonDoc, user: User): Promise<void> 
 }
 
 /**
+ * The treasury covers the cost of creating this person's coin by sending a small, fixed amount of SOL to their wallet.
+ * Once per person, only for a finished draft, only for an account that proved an X identity, and inside a daily budget.
+ * The person's wallet still creates the coin, so they stay its creator and keep the creator fees.
+ */
+export async function sponsorLaunch(cfg: Config, store: Store, user: User): Promise<PersonDoc> {
+  const p = await mine(store, user); needConsent(p);
+  if (!user.wallet) throw new ApiError('WALLET_REQUIRED', 409);
+  if (!cfg.mock && !cfg.treasuryKey) throw new ApiError('SPONSOR_OFF', 503);
+  if (p.sponsored) throw new ApiError('SPONSOR_USED', 409);
+  if (!cfg.mock && !user.x) throw new ApiError('X_REQUIRED', 401);
+  if (p.displayName.length < 2 || !validTicker(p.ticker) || !p.media[p.coinImage]) throw new ApiError('NOT_READY', 409);
+  if (await store.hit('sponsor:day', DAY) > cfg.sponsorsPerDay) throw new ApiError('SPONSOR_BUDGET', 429);
+  // Marked before sending, so a retry or a second tab can never be paid twice.
+  p.sponsored = { at: Date.now(), sol: cfg.sponsorLamports / SOL, signature: null }; await save(store, p);
+  if (!cfg.mock) {
+    try { p.sponsored.signature = await sendFromTreasury(cfg, user.wallet, BigInt(cfg.sponsorLamports)); }
+    catch (e) { p.sponsored = null; await save(store, p); throw e; }
+    await save(store, p);
+  }
+  return p;
+}
+
+/**
  * Step 1 of a launch: checks the draft is complete, reserves the ticker, publishes the coin metadata and asks pump.fun
  * to build the create transaction. The person's own wallet is the coin's creator, so pump.fun pays creator fees to them.
  */
@@ -196,6 +222,7 @@ export async function confirmLaunch(cfg: Config, store: Store, user: User, body:
   for (const v of ['face', 'body'] as const) { const ph = p.photos[v]; if (ph) await store.blobDel('private', ph.key); }
   p.photos = {}; await save(store, p);
   await addEvent(store, { type: 'launch', slug: p.slug, name: p.displayName, ticker: p.ticker, image: p.media[p.coinImage] ? store.publicUrl(p.media[p.coinImage]!.key) : null });
+  await answerCallout(store, user, p.slug);
   return p;
 }
 /** The split this person's coin should use, or null when pump.fun's default (everything to the creator) already matches. */

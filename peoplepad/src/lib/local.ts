@@ -21,7 +21,7 @@ function boot(): Promise<Handler> {
     async blobPut(bucket, key, bytes, contentType) { await base.blobPut(bucket, key, bytes, contentType); if (bucket === 'public') urls.set(key, URL.createObjectURL(new Blob([bytes as BlobPart], { type: contentType }))); },
     async blobDel(bucket, key) { await base.blobDel(bucket, key); const u = urls.get(key); if (bucket === 'public' && u) { URL.revokeObjectURL(u); urls.delete(key); } },
   };
-  const app = createApp(store, { PP_MOCK: '1' });
+  const app = createApp(store, { PP_MOCK: '1', PP_CALLOUTS: import.meta.env.VITE_PP_CALLOUTS ?? '' });
   return seedPreview(store).then(() => app);
 }
 export const localFetch = async (path: string, init: RequestInit): Promise<Response> => (await (ready ??= boot()))(new Request(`${ORIGIN}${path}`, init));

@@ -1,12 +1,16 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Box, Check, ExternalLink, PartyPopper, RefreshCw, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Box, Check, ExternalLink, Landmark, PartyPopper, RefreshCw, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
 import { useSession } from '@/lib/session';
 import { api, errorCode, errorText } from '@/lib/api';
 import { sendTransaction } from '@/lib/wallet';
 import { shortAddress, xIntent } from '@/lib/format';
 import { MAX_LAUNCHER_BPS, MEDIA_KINDS, MEDIA_LABEL, ROLES, pct, tickerOf, validTicker, type FeeMode, type Role, type MediaKind, type PersonDraft, type PhotoView, type Shareholder } from '@shared/types';
 import { Capture } from '@/components/Capture';
+import { CoinStage } from '@/components/CoinStage';
+import { PointCloud } from '@/three/PointCloud';
+import { takePhoto } from '@/lib/pending';
+import { asset } from '@/lib/asset';
 import { FeeFlow, feeShares } from '@/components/FeeFlow';
 import { XLogo } from '@/components/ConnectDialog';
 import { CopyChip, ErrorNote, Liquid, Seg, Spinner, useToast } from '@/components/ui';
@@ -98,6 +102,9 @@ function Scan({ person, onSaved, onNext }: { person: PersonDraft; onSaved: (p: P
     try { const next = await api<PersonDraft>(`/me/person/photos/${view}`, { method: 'PUT', bytes: blob, headers: { 'x-source': source } }); onSaved(next); toast(view === 'face' ? 'Face photo saved' : 'Full-body photo saved'); if (view === 'face' && !next.photos.body) setView('body'); }
     finally { setBusy(false); }
   }, [view, onSaved, toast]);
+  // A photo picked on the home page is sent here once, as the face photo, after sign-in and consent.
+  const taken = useRef<boolean>(false);
+  useEffect(() => { if (taken.current) return; taken.current = true; const held = takePhoto(); if (held && !person.photos.face) void upload(held, 'upload').catch(e => toast(errorText(e))); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Panel eyebrow="Step 3 of 6" title="Scan yourself" lead="One face photo is all you need. A full-body shot makes your 3D double and cartoon closer to the real you.">
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
@@ -132,8 +139,12 @@ function ModelBuilder({ person, onSaved, className }: { person: PersonDraft; onS
     <div className={cn('raised grid overflow-hidden rounded-[22px] p-1.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]', className)}>
         <div className="relative h-[320px] overflow-hidden rounded-[20px] md:h-[380px]">
           {model?.state === 'ready' && model.url ? <Suspense fallback={<div className="mirror absolute inset-0" />}><Viewer src={model.url} className="absolute inset-0" label={model.url.includes('human-v1') ? 'Sample model' : '3D double'} /></Suspense> : (
-            <div className={cn('absolute inset-0 flex items-center justify-center', building ? 'skeleton' : 'mirror')}>
-              <Box className={cn('size-14 text-ink/25', building && 'animate-pulse')} strokeWidth={1.25} />
+            <div className="mirror absolute inset-0">
+              <PointCloud src={asset('models/human.json')} mode={!building ? 'noise' : (model?.progress ?? 0) < 12 ? 'swirl' : (model?.progress ?? 0) > 88 ? 'scan' : 'assemble'} progress={building ? Math.min(1, (model?.progress ?? 0) / 88) : undefined} className="absolute inset-0 size-full" size={1.8} speed={building ? 0.7 : 0.25} />
+              {building && <i className="scanline" style={{ animation: 'scan-down 2.2s cubic-bezier(.65,0,.35,1) infinite' }} />}
+              <div className="viewfinder pointer-events-none absolute inset-4 !text-ink/60"><span /><span /><span /><span /></div>
+              {source && person.media[source] && <img src={person.media[source]!.url} alt="" className="absolute bottom-4 left-4 size-16 rounded-[14px] object-cover shadow-pop ring-2 ring-white" />}
+              {building && <span className="lg-dark tnum absolute left-4 top-4 flex items-center gap-2 rounded-full px-3 py-1.5 text-[12.5px] font-bold"><i className="live-dot size-1.5 rounded-full bg-[#3DDC97]" />{(model?.progress ?? 0) < 12 ? 'Reading depth' : (model?.progress ?? 0) < 60 ? 'Building mesh' : (model?.progress ?? 0) < 88 ? 'Painting texture' : 'Final pass'} · {model?.progress ?? 0}%</span>}
             </div>
           )}
         </div>
@@ -289,7 +300,7 @@ function Launch({ person, onSaved, onBack }: { person: PersonDraft; onSaved: (p:
   const session = useSession(); const { status, me } = session;
   const [buy, setBuy] = useState<string>('0'); const [phase, setPhase] = useState<Phase>('idle'); const [error, setError] = useState<string | null>(null);
   const [pendingSig, setPendingSig] = useState<string | null>(() => { try { return localStorage.getItem(SIG_KEY); } catch { return null; } });
-  const image = person.media[person.coinImage]?.url; const amount = Number(buy); const amountOk = Number.isFinite(amount) && amount >= 0 && amount <= 20;
+  const amount = Number(buy); const amountOk = Number.isFinite(amount) && amount >= 0 && amount <= 20;
   const platform = status?.platform.wallet ? status.platform.bps : 0; const needsSplit = person.fee.mode !== 'cashback' && (platform > 0 || (person.fee.mode === 'split' && !!person.invitedBy?.wallet));
 
   const finish = async (signature: string) => {
@@ -311,6 +322,8 @@ function Launch({ person, onSaved, onBack }: { person: PersonDraft; onSaved: (p:
   };
   const recheck = async () => { if (!pendingSig) return; setError(null); try { await finish(pendingSig); } catch (e) { setPhase('error'); setError(errorText(e)); } };
   const working = phase === 'building' || phase === 'signing' || phase === 'confirming';
+  const [sponsoring, setSponsoring] = useState<boolean>(false);
+  const sponsor = async () => { setSponsoring(true); setError(null); try { onSaved(await api<PersonDraft>('/me/person/sponsor', { body: {} })); } catch (e) { setError(errorText(e)); } finally { setSponsoring(false); } };
   const lines: { id: Phase; text: string }[] = [
     { id: 'building', text: 'pump.fun builds the create transaction' },
     { id: 'signing', text: 'Your wallet shows it and you approve' },
@@ -321,13 +334,7 @@ function Launch({ person, onSaved, onBack }: { person: PersonDraft; onSaved: (p:
   return (
     <Panel eyebrow="Step 6 of 6" title={`Launch $${person.ticker}`} lead="One transaction, signed by you. PeoplePad never touches your funds.">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:gap-12">
-        <div className="raised rounded-[28px] p-2">
-          <div className="mirror relative aspect-square overflow-hidden rounded-[22px]">{image && <img src={image} alt="" className="absolute inset-0 size-full object-cover" />}</div>
-          <div className="flex items-center justify-between gap-3 p-4">
-            <span className="min-w-0"><span className="display block truncate text-[24px]">{person.displayName}</span><span className="text-[14px] font-bold text-ink/75">${person.ticker}</span></span>
-            <span className="chip">pump.fun</span>
-          </div>
-        </div>
+        <CoinStage person={person} />
         <div className="grid content-start gap-5">
           <ol className="grid gap-2.5">
             {lines.map((l, i) => {
@@ -346,6 +353,14 @@ function Launch({ person, onSaved, onBack }: { person: PersonDraft; onSaved: (p:
             <div className="relative"><input id="pp-buy" inputMode="decimal" value={buy} onChange={e => setBuy(e.target.value.replace(/[^0-9.]/g, '').slice(0, 6))} disabled={working} className="w-full !pr-16 !font-bold" /><span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[14px] font-bold text-ink/65">SOL</span></div>
             <p className="text-[13px] font-medium text-ink/75">0 to 20 SOL. Creating a coin on pump.fun costs a small network fee.</p>
           </div>
+          {person.sponsored ? (
+            <p className="flex items-center gap-2.5 rounded-[18px] bg-[#E7F6EE] px-4 py-3.5 text-[15px] font-bold text-[#0A6B40]"><Check className="size-[18px] shrink-0" strokeWidth={3} />Covered by the PeoplePad treasury: {person.sponsored.sol} SOL {person.sponsored.signature ? 'sent to your wallet' : status?.preview ? '(simulated in this preview)' : 'on its way'}.</p>
+          ) : status?.sponsor.enabled && me?.wallet && status.providers.launch ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-ink px-4 py-3.5 text-white">
+              <span className="min-w-0 flex-1 text-[15px] font-bold">Launch for free<span className="block text-[13.5px] font-medium text-white/75">The treasury sends {status.sponsor.sol} SOL to your wallet to cover creating the coin. Once per person.</span></span>
+              <button type="button" onClick={() => void sponsor()} disabled={sponsoring || working} className="press flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-white px-5 text-[14.5px] font-bold text-ink disabled:opacity-50">{sponsoring ? <Spinner /> : <Landmark className="size-4" />}Have the treasury cover it</button>
+            </div>
+          ) : null}
           <ErrorNote>{error}</ErrorNote>
           {!me?.wallet ? (
             <div className="flex flex-wrap items-center gap-3"><Primary onClick={() => session.openConnect(true)}><Wallet className="size-5" />Add your wallet to launch</Primary></div>
@@ -383,10 +398,7 @@ function Live({ person, onSaved }: { person: PersonDraft; onSaved: (p: PersonDra
   return (
     <Liquid className="slide-in overflow-hidden rounded-[28px] p-5 sm:p-8 lg:p-10">
       <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:gap-12">
-        <div className="raised relative rounded-[28px] p-2">
-          <div className="mirror relative aspect-square overflow-hidden rounded-[22px]">{person.media[person.coinImage] && <img src={person.media[person.coinImage]!.url} alt="" className="absolute inset-0 size-full object-cover" />}</div>
-          <span className="stamp num-badge absolute -right-2 -top-2 !px-4 !py-2.5 !text-[14px]"><i className="pulse-dot mr-2 size-2 rounded-full bg-[#2EE584]" />Live</span>
-        </div>
+        <CoinStage person={person} live />
         <div>
           <p className="lab"><PartyPopper className="size-4" />{coin.preview ? 'Preview launch' : 'On Solana'}</p>
           <h1 className="display-wide mt-4 text-[44px] sm:text-[64px]">${person.ticker} is live.</h1>

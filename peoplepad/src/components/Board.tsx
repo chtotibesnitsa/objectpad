@@ -10,7 +10,7 @@ import { PersonCard, PersonCardSkeleton } from './PersonCard';
 import { Seg } from './ui';
 
 type Sort = 'trending' | 'new' | 'top';
-const GRID = 'grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5';
+const GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5';
 
 /** The first seats, shown while nobody is live yet. Number 001 is the call to action. */
 function OpenSeats({ count }: { count: number }) {
@@ -18,7 +18,7 @@ function OpenSeats({ count }: { count: number }) {
     <ul className={GRID}>
       {Array.from({ length: count }, (_, i) => (
         <li key={i}>
-          <Link to="/tokenize" className={cn('press flex aspect-[4/5] flex-col justify-between rounded-[20px] p-4', i === 0 ? 'bg-ink text-white' : 'border border-dashed border-ink/25 text-ink hover:border-ink')}>
+          <Link to="/tokenize" className={cn('press flex aspect-[4/5.4] flex-col justify-between rounded-[24px] p-4', i === 0 ? 'bg-ink text-white' : 'border border-dashed border-ink/25 text-ink hover:border-ink')}>
             <span className="tnum text-[13px] font-bold opacity-70">Genesis</span>
             <span><span className="tnum display block text-[44px]">#{pad3(i + 1)}</span><span className="mt-1.5 flex items-center gap-1 text-[14px] font-semibold">{i === 0 ? <>Claim it<ArrowRight className="size-4" /></> : 'Open'}</span></span>
           </Link>
@@ -33,7 +33,7 @@ function OpenSeats({ count }: { count: number }) {
  * `search` adds the name and ticker filter used on the People page.
  */
 export function Board({ limit, search, className }: { limit?: number; search?: boolean; className?: string }) {
-  const board = usePeople(60); const { status } = useSession();
+  const { status } = useSession(); const board = usePeople(60, !!status?.preview);
   const [sort, setSort] = useState<Sort>('trending'); const [role, setRole] = useState<Role | 'all'>('all'); const [query, setQuery] = useState<string>('');
   const people = board.data?.people ?? []; const quotes = board.data?.quotes ?? {};
   const roles = useMemo(() => ROLES.filter(r => people.some(p => p.role === r.id)), [people]);
@@ -64,7 +64,7 @@ export function Board({ limit, search, className }: { limit?: number; search?: b
           </label>
         )}
       </div>
-      {status?.preview && <p className="mt-3 text-[13.5px] font-medium text-ink/65">Preview data. These people are invented and their markets are simulated. Real pages appear when real people launch.</p>}
+      {status?.preview && <p className="mt-3 text-[13.5px] font-medium text-ink/65">Preview: these people are invented and their markets are simulated.</p>}
       <ul className={cn(GRID, 'mt-6')}>
         {board.isLoading ? Array.from({ length: limit ?? 10 }, (_, i) => <li key={i}><PersonCardSkeleton /></li>)
           : shown.map((p, i) => <li key={p.slug}><PersonCard person={p} quote={quotes[p.slug]} eager={i < 5} /></li>)}
