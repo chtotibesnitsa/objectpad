@@ -73,7 +73,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
             <div className="ml-auto flex items-center gap-2">
               {status?.coin && <CopyChip value={status.coin.mint} label="Contract address" className="hidden xl:inline-flex"><i className="pulse-dot size-1.5 rounded-full bg-up" />${status.coin.symbol} <span className="text-ink/65">{shortAddress(status.coin.mint)}</span></CopyChip>}
-              {status?.preview && <span className="chip hidden whitespace-nowrap lg:inline-flex" title="The people are invented and their markets are simulated. Images, 3D and launches are simulated too. Nothing here is on-chain."><i className="size-1.5 rounded-full bg-signal" />Preview</span>}
+              {status?.preview && <span className="chip hidden whitespace-nowrap lg:inline-flex" title="Images, 3D, launches and markets are simulated in this preview. Nothing here is on-chain."><i className="size-1.5 rounded-full bg-signal" />Preview</span>}
               {!live && <Link to="/tokenize" className="press cta-hero hidden min-h-10 px-4 text-[14.5px] sm:inline-flex"><ScanFace className="size-4" />Tokenize yourself</Link>}
               <Account />
             </div>
@@ -123,7 +123,7 @@ function Footer({ preview }: { preview: boolean }) {
           </div>
         </div>
         <p className="mt-8 max-w-4xl text-[13px] font-medium leading-relaxed text-ink/65">PeoplePad is a tool for making your own profile and creating your own coin on pump.fun from your own wallet. It is not an exchange, a broker or an adviser, and it never holds your funds. Coins are volatile and can go to zero. Profiles of other people are created only after they sign in and agree.</p>
-        <p className="mt-4 text-[13px] font-semibold text-ink/65">© {new Date().getFullYear()} PeoplePad{preview && ' · Preview build: invented people, simulated markets, nothing on-chain'}</p>
+        <p className="mt-4 text-[13px] font-semibold text-ink/65">© {new Date().getFullYear()} PeoplePad{preview && ' · Preview build: simulated launches and markets, nothing on-chain'}</p>
       </div>
     </footer>
   );

@@ -9,7 +9,7 @@ export default function Chart({ candles, className }: { candles: Candle[]; class
     const el = box.current; if (!el) return;
     const chart = createChart(el, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: 'rgba(11,11,12,.7)', fontFamily: "'Host Grotesk', system-ui, sans-serif", fontSize: 11, attributionLogo: false },
+      layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: 'rgba(11,11,12,.7)', fontFamily: "'Archivo', system-ui, sans-serif", fontSize: 11, attributionLogo: false },
       grid: { vertLines: { color: 'rgba(12,13,16,.05)' }, horzLines: { color: 'rgba(12,13,16,.05)' } },
       rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
       crosshair: { vertLine: { color: 'rgba(12,13,16,.3)', labelBackgroundColor: '#0B0B0C' }, horzLine: { color: 'rgba(12,13,16,.3)', labelBackgroundColor: '#0B0B0C' } },

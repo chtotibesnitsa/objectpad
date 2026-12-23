@@ -2,7 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-@font-face { font-family: 'Host Grotesk'; src: url('/fonts/host-grotesk.woff2') format('woff2'); font-weight: 300 800; font-display: swap; }
+@font-face { font-family: 'Archivo'; src: url('/fonts/archivo.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+@font-face { font-family: 'Martian Mono'; src: url('/fonts/martian-mono.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'Doto'; src: url('/fonts/doto.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
 
 /*
  * PeoplePad: white paper, black ink, people's faces for colour, and glass wherever something sits on a photo.
@@ -11,7 +13,7 @@
  */
 @layer base {
   :root {
-    color-scheme: light; font-family: 'Host Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif; color: #0B0B0C; background: #fff;
+    color-scheme: light; font-family: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif; color: #0B0B0C; background: #fff;
     font-synthesis: none; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
     --spring: cubic-bezier(.2, .9, .25, 1.12); --glide: cubic-bezier(.2, .8, .2, 1);
   }
@@ -36,10 +38,13 @@
 
 @layer components {
   .page { @apply mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8; }
-  .display, .display-wide { font-weight: 700; letter-spacing: -0.035em; line-height: 1; }
+  /* Three voices: Archivo Expanded for titles, Martian Mono for machine readouts, Doto (dot matrix) for big numbers. */
+  .display, .display-wide { font-weight: 800; font-stretch: 122%; letter-spacing: -0.035em; line-height: 1; }
+  .readout { font-family: 'Martian Mono', ui-monospace, monospace; font-size: 11px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+  .dots { font-family: 'Doto', 'Martian Mono', monospace; font-weight: 900; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
   .editorial-title { @apply display text-[34px] sm:text-[44px] lg:text-[52px]; }
   .eyebrow, .spec, .stat-label, .lab { @apply flex items-center gap-1.5 text-[13px] font-semibold text-ink/65; }
-  .tnum, .font-mono { font-variant-numeric: tabular-nums; }
+  .tnum { font-variant-numeric: tabular-nums; }
   .field { @apply flex flex-col gap-2; }
   .rule { @apply border-t border-line; }
 

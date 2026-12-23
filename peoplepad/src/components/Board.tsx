@@ -64,7 +64,7 @@ export function Board({ limit, search, className }: { limit?: number; search?: b
           </label>
         )}
       </div>
-      {status?.preview && <p className="mt-3 text-[13.5px] font-medium text-ink/65">Preview: these people are invented and their markets are simulated.</p>}
+      {status?.preview && <p className="mt-3 text-[13.5px] font-medium text-ink/65">Preview build: markets here are simulated, and nothing is on-chain.</p>}
       <ul className={cn(GRID, 'mt-6')}>
         {board.isLoading ? Array.from({ length: limit ?? 10 }, (_, i) => <li key={i}><PersonCardSkeleton /></li>)
           : shown.map((p, i) => <li key={p.slug}><PersonCard person={p} quote={quotes[p.slug]} eager={i < 5} /></li>)}

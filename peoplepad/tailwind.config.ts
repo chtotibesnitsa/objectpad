@@ -17,10 +17,10 @@ export default {
         down: '#E5383B',
       },
       fontFamily: {
-        sans: ['Host Grotesk', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
-        display: ['Host Grotesk', 'system-ui', 'sans-serif'],
-        // Numbers and addresses use the text face with fixed-width digits; there is no monospace on the site.
-        mono: ['Host Grotesk', 'system-ui', 'sans-serif'],
+        sans: ['Archivo', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        display: ['Archivo', 'system-ui', 'sans-serif'],
+        mono: ['Martian Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        dots: ['Doto', 'Martian Mono', 'monospace'],
       },
       boxShadow: {
         card: '0 1px 2px rgba(11,11,12,.04), 0 10px 28px -16px rgba(11,11,12,.16)',

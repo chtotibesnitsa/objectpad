@@ -16,7 +16,7 @@ export function previewApi(): Plugin {
       const dir = join(server.config.root, '.data'); const file = join(dir, 'store.json');
       const keep = process.env.PP_DEV_PERSIST !== '0';
       const store = memoryStore(keep ? { load: () => (existsSync(file) ? readFileSync(file, 'utf8') : null), save: data => { mkdirSync(dir, { recursive: true }); writeFileSync(file, data); } } : undefined, previewUrl);
-      const seeded = seedPreview(store).catch(error => server.config.logger.error(String(error)));
+      const seeded = (process.env.PP_SEED === '0' ? Promise.resolve() : seedPreview(store)).catch(error => server.config.logger.error(String(error)));
       const app = createApp(store, { PP_MOCK: '1', ...process.env });
       server.middlewares.use(async (req, res, next) => {
         const path = req.url ?? '/';
