@@ -12,7 +12,7 @@ const TOC = [
 function Block({ id, n, title, children }: { id: string; n: string; title: string; children: ReactNode }) {
   return (
     <section id={id} className="glass scroll-mt-28 rounded-[30px] p-6 sm:p-9">
-      <p className="lab"><span className="text-ink/45">{n}</span>{title}</p>
+      <p className="lab"><span className="text-ink/65">{n}</span>{title}</p>
       <div className="mt-5 grid max-w-3xl gap-4 text-[16.5px] font-medium leading-[1.65] text-ink/70 [&_b]:font-extrabold [&_b]:text-ink [&_h3]:display [&_h3]:mt-3 [&_h3]:text-[22px] [&_h3]:text-ink [&_li]:pl-1 [&_ol]:grid [&_ol]:list-decimal [&_ol]:gap-2.5 [&_ol]:pl-6 [&_ul]:grid [&_ul]:list-disc [&_ul]:gap-2.5 [&_ul]:pl-6">{children}</div>
     </section>
   );
@@ -26,7 +26,7 @@ export default function Docs() {
       <div className="mt-10 grid items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
         <nav aria-label="On this page" className="no-scrollbar -mx-4 overflow-x-auto px-4 lg:sticky lg:top-28 lg:mx-0 lg:px-0">
           <ul className="flex gap-1.5 lg:flex-col">
-            {TOC.map(([id, label]) => <li key={id}><a href={`#${id}`} className="press block whitespace-nowrap rounded-full px-4 py-2.5 text-[14px] font-bold text-ink/60 shadow-[inset_0_0_0_1.5px_rgba(12,13,16,.1)] hover:bg-white hover:text-ink lg:shadow-none">{label}</a></li>)}
+            {TOC.map(([id, label]) => <li key={id}><a href={`#${id}`} className="press block whitespace-nowrap rounded-full px-4 py-2.5 text-[14px] font-bold text-ink/75 shadow-[inset_0_0_0_1.5px_rgba(12,13,16,.1)] hover:bg-white hover:text-ink lg:shadow-none">{label}</a></li>)}
           </ul>
         </nav>
         <div className="grid gap-4">

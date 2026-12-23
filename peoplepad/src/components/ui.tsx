@@ -77,7 +77,7 @@ export const Spinner = ({ className }: { className?: string }) => <Loader2 aria-
 export function CopyChip({ value, label, className, children }: { value: string; label: string; className?: string; children?: ReactNode }) {
   const [done, setDone] = useState<boolean>(false); const toast = useToast();
   return (
-    <button type="button" aria-label={`Copy ${label}`} className={cn('press chip normal-case', className)} onClick={async () => { if (await copy(value)) { setDone(true); toast(`${label} copied`); window.setTimeout(() => setDone(false), 1600); } }}>
+    <button type="button" aria-label={`Copy ${label}`} className={cn('press chip', className)} onClick={async () => { if (await copy(value)) { setDone(true); toast(`${label} copied`); window.setTimeout(() => setDone(false), 1600); } }}>
       {children ?? value}
       {done ? <Check className="size-3.5 text-up" strokeWidth={3} /> : <Copy className="size-3.5 opacity-55" />}
     </button>
@@ -89,11 +89,11 @@ export function Avatar({ src, name, size = 44, className }: { src?: string | nul
   const [failed, setFailed] = useState<boolean>(false);
   const initials = useMemo(() => name.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase()).join('') || '·', [name]);
   const style: CSSProperties = { width: size, height: size };
-  if (src && !failed) return <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} style={style} className={cn('shrink-0 rounded-full object-cover shadow-[0_0_0_1.5px_#fff,0_0_0_2.5px_rgba(12,13,16,.12)]', className)} />;
-  return <span aria-hidden style={{ ...style, fontSize: size * 0.36 }} className={cn('steel flex shrink-0 items-center justify-center rounded-full font-mono font-extrabold text-ink/70', className)}>{initials}</span>;
+  if (src && !failed) return <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} style={style} className={cn('shrink-0 rounded-full object-cover shadow-[0_0_0_2px_#fff,0_6px_14px_-6px_rgba(28,52,120,.6)]', className)} />;
+  return <span aria-hidden style={{ ...style, fontSize: size * 0.36 }} className={cn('steel flex shrink-0 items-center justify-center rounded-full font-bold text-ink', className)}>{initials}</span>;
 }
 
-export const Mark = ({ size = 36, className }: { size?: number; className?: string }) => <img src="/brand/mark.svg" alt="" width={size} height={size} className={cn('shrink-0 drop-shadow-[0_6px_10px_rgba(20,24,40,.18)]', className)} />;
+export const Mark = ({ size = 36, className }: { size?: number; className?: string }) => <img src="/brand/mark.png" alt="" width={size} height={size} className={cn('shrink-0 drop-shadow-[0_6px_10px_rgba(10,22,70,.35)]', className)} />;
 
 /** Liquid glass surface: the highlight follows the pointer, and `tilt` leans the slab a few degrees toward it. */
 export function Liquid({ children, className, tilt = 0, clear, style }: { children?: ReactNode; className?: string; tilt?: number; clear?: boolean; style?: CSSProperties }) {
@@ -101,18 +101,18 @@ export function Liquid({ children, className, tilt = 0, clear, style }: { childr
   return <div ref={ref} style={style} className={cn('liquid', clear && 'liquid-clear', tilt > 0 && 'tilt', className)}>{children}</div>;
 }
 
-export function SectionHead({ code, label, title, children, className }: { code: string; label: string; title: ReactNode; children?: ReactNode; className?: string }) {
+export function SectionHead({ label, title, children, className }: { code?: string; label: string; title: ReactNode; children?: ReactNode; className?: string }) {
   return (
     <div className={cn('max-w-3xl', className)}>
-      <p className="lab"><span className="text-ink/45">{code}</span>{label}</p>
-      <h2 className="editorial-title mt-4">{title}</h2>
-      {children && <p className="mt-5 max-w-2xl text-[17px] font-medium leading-relaxed text-ink/65 sm:text-[19px]">{children}</p>}
+      <p className="lab">{label}</p>
+      <h2 className="editorial-title mt-5">{title}</h2>
+      {children && <p className="mt-6 max-w-2xl text-[18px] font-medium leading-relaxed text-ink/75 sm:text-[21px]">{children}</p>}
     </div>
   );
 }
 
 /** Tag for anything on screen that is not real, live data. */
-export const SampleTag = ({ children = 'Sample', className }: { children?: ReactNode; className?: string }) => <span className={cn('chip !py-1 !text-[10.5px] text-ink/60', className)}>{children}</span>;
+export const SampleTag = ({ children = 'Sample', className }: { children?: ReactNode; className?: string }) => <span className={cn('chip !py-1 !text-[12.5px]', className)}>{children}</span>;
 
 export function ErrorNote({ children, className }: { children: ReactNode; className?: string }) {
   if (!children) return null;

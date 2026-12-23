@@ -25,7 +25,7 @@ function Stage({ person }: { person: PublicPerson }) {
         <i /><i /><i /><i />
         {tab === '3d' && person.modelUrl ? <Suspense fallback={null}><Viewer src={person.modelUrl} className="absolute inset-0" label={person.modelUrl.includes('/preview/') ? 'Sample model · preview' : `${person.displayName} · 3D double`} /></Suspense>
           : tab !== '3d' && person.media[tab] ? <img key={tab} src={person.media[tab]!.url} alt={`${person.displayName}, ${MEDIA_LABEL[tab].title.toLowerCase()}`} className="page-enter absolute inset-0 size-full object-cover" />
-          : <div className="absolute inset-0 flex items-center justify-center font-mono text-[12px] font-bold uppercase tracking-[0.1em] text-ink/40">No media yet</div>}
+          : <div className="absolute inset-0 flex items-center justify-center font-mono text-[12px] font-bold text-ink/65">No media yet</div>}
       </div>
       {tabs.length > 1 && (
         <div className="flex justify-center p-2.5 pb-1.5">
@@ -45,15 +45,15 @@ function Stats({ market, coin }: { market: Market | null; coin: CoinView }) {
   return (
     <div className="glass rounded-[26px] p-4 sm:p-5">
       <dl className="grid grid-cols-3 gap-3">
-        {cells.map(c => <div key={c.label}><dt className="stat-label !text-[10.5px]">{c.label}</dt><dd className="tnum mt-1.5 font-mono text-[19px] font-extrabold sm:text-[22px]">{c.value}</dd></div>)}
+        {cells.map(c => <div key={c.label}><dt className="stat-label !text-[12px]">{c.label}</dt><dd className="tnum mt-1.5 font-mono text-[19px] font-extrabold sm:text-[22px]">{c.value}</dd></div>)}
       </dl>
       {market?.curve !== null && market?.curve !== undefined && (
         <div className="mt-4">
-          <div className="flex items-center justify-between text-[12.5px] font-bold"><span className="text-ink/55">{market.graduated ? 'Graduated from the bonding curve' : 'Bonding curve'}</span><span className="tnum font-mono">{Math.round(market.curve * 100)}%</span></div>
+          <div className="flex items-center justify-between text-[12.5px] font-bold"><span className="text-ink/75">{market.graduated ? 'Graduated from the bonding curve' : 'Bonding curve'}</span><span className="tnum font-mono">{Math.round(market.curve * 100)}%</span></div>
           <div className="track live mt-2"><span style={{ width: `${Math.max(2, market.curve * 100)}%` }} /></div>
         </div>
       )}
-      <p className="mt-3.5 flex items-center gap-2 font-mono text-[10.5px] font-bold uppercase tracking-[0.1em] text-ink/40">
+      <p className="mt-3.5 flex items-center gap-2 font-mono text-[12px] font-bold text-ink/65">
         {coin.preview ? 'Preview coin · no market' : market && market.source !== 'none' ? <><i className="pulse-dot size-1.5 rounded-full bg-up" />Live from {market.source === 'pump' ? 'pump.fun' : 'GeckoTerminal'} · {ago(market.updatedAt)}</> : 'No market data yet'}
       </p>
     </div>
@@ -69,7 +69,7 @@ function FeeCard({ person }: { person: PublicPerson }) {
       <ul className="mt-3.5 grid gap-2">
         {rows.map(r => <li key={r.who} className="flex items-center justify-between gap-4 text-[15px] font-bold"><span className="truncate">{r.who}</span><span className="tnum font-mono font-extrabold">{pct(r.bps)}</span></li>)}
       </ul>
-      <p className="mt-3 text-[13px] font-medium leading-relaxed text-ink/50">{coin.fees === 'cashback' ? 'Set at launch on pump.fun.' : coin.sharing ? 'Written into pump.fun fee sharing by the creator wallet.' : 'pump.fun pays the wallet that created this coin.'}</p>
+      <p className="mt-3 text-[13px] font-medium leading-relaxed text-ink/75">{coin.fees === 'cashback' ? 'Set at launch on pump.fun.' : coin.sharing ? 'Written into pump.fun fee sharing by the creator wallet.' : 'pump.fun pays the wallet that created this coin.'}</p>
     </div>
   );
 }
@@ -79,9 +79,9 @@ function Report({ slug }: { slug: string }) {
   const send = async () => { setBusy(true); setError(null); try { await api(`/people/${slug}/report`, { body: { reason }, auth: false }); setOpen(false); setReason(''); toast('Report sent. Thank you.'); } catch (e) { setError(errorText(e)); } finally { setBusy(false); } };
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-2 text-[13.5px] font-bold text-ink/45 hover:text-ink"><Flag className="size-3.5" />Report this page</button>
+      <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-2 text-[13.5px] font-bold text-ink/65 hover:text-ink"><Flag className="size-3.5" />Report this page</button>
       <Dialog open={open} onClose={() => setOpen(false)} title="Report this page">
-        <p className="-mt-2 mb-4 text-[15px] font-medium leading-relaxed text-ink/60">Is this not the real person, or is something here not okay? Tell us what is wrong. Reports are reviewed by a human.</p>
+        <p className="-mt-2 mb-4 text-[15px] font-medium leading-relaxed text-ink/75">Is this not the real person, or is something here not okay? Tell us what is wrong. Reports are reviewed by a human.</p>
         <textarea value={reason} onChange={e => setReason(e.target.value)} rows={4} maxLength={1000} placeholder="What is wrong with this page?" aria-label="What is wrong" className="w-full" />
         <ErrorNote className="mt-3">{error}</ErrorNote>
         <button type="button" onClick={() => void send()} disabled={busy || reason.trim().length < 10} className="press btn mt-4 min-h-12 w-full text-[15px]">{busy && <Spinner />}Send report</button>
@@ -96,11 +96,11 @@ export default function Person() {
   const candles = useCandles(slug, !!coin && !coin.preview);
   useEffect(() => { if (person) document.title = `${person.displayName} ($${person.ticker}) · PeoplePad`; return () => { document.title = 'PeoplePad · Tokenize yourself'; }; }, [person]);
 
-  if (query.isLoading) return <div className="page flex min-h-[60vh] items-center justify-center"><span role="status" className="eyebrow flex items-center gap-2.5 text-ink/50"><Spinner />Loading</span></div>;
+  if (query.isLoading) return <div className="page flex min-h-[60vh] items-center justify-center"><span role="status" className="eyebrow flex items-center gap-2.5 text-ink/75"><Spinner />Loading</span></div>;
   if (!person) return (
     <div className="page flex min-h-[60vh] flex-col items-center justify-center text-center">
       <p className="lab">Not here</p><h1 className="display mt-4 text-[44px]">No one by that name.</h1>
-      <p className="mt-3 max-w-md text-[16px] font-medium text-ink/60">This page does not exist, or the person withdrew it.</p>
+      <p className="mt-3 max-w-md text-[16px] font-medium text-ink/75">This page does not exist, or the person withdrew it.</p>
       <Link to="/people" className="press btn mt-7 min-h-12 px-6 text-[15px]">See who is live<ArrowRight className="size-4" /></Link>
     </div>
   );
@@ -116,20 +116,20 @@ export default function Person() {
             <div className="mt-5 flex flex-wrap items-center gap-2.5">
               <span className="num-badge !px-3.5 !py-2 !text-[14px]">${person.ticker}</span>
               {person.number <= GENESIS_SLOTS && <span className="chip"><i className="size-1.5 rounded-full bg-up" />Genesis #{pad3(person.number)}</span>}
-              {person.x && <a href={`https://x.com/${person.x.handle}`} target="_blank" rel="noreferrer" className="press chip normal-case"><XLogo className="size-3" />@{person.x.handle}<BadgeCheck className="size-3.5 text-up" /></a>}
+              {person.x && <a href={`https://x.com/${person.x.handle}`} target="_blank" rel="noreferrer" className="press chip"><XLogo className="size-3" />@{person.x.handle}<BadgeCheck className="size-3.5 text-up" /></a>}
               {coin && <CopyChip value={coin.mint} label="Contract address">CA {shortAddress(coin.mint, 5)}</CopyChip>}
-              {coin && !coin.preview && coin.signature && <a href={`https://solscan.io/tx/${coin.signature}`} target="_blank" rel="noreferrer" className="press chip normal-case">Launch tx<ExternalLink className="size-3.5 opacity-55" /></a>}
+              {coin && !coin.preview && coin.signature && <a href={`https://solscan.io/tx/${coin.signature}`} target="_blank" rel="noreferrer" className="press chip">Launch tx<ExternalLink className="size-3.5 opacity-55" /></a>}
             </div>
             {person.bio && <p className="mt-5 max-w-2xl text-[18px] font-medium leading-relaxed text-ink/70">{person.bio}</p>}
-            {person.x && <p className="mt-3 text-[13.5px] font-semibold text-ink/45">The X account was linked by signing in with X.</p>}
+            {person.x && <p className="mt-3 text-[13.5px] font-semibold text-ink/65">The X account was linked by signing in with X.</p>}
           </div>
           {coin && <Stats market={market} coin={coin} />}
           {coin && <TradePanel coin={coin} />}
           {coin && !coin.preview && (
             <div className="glass overflow-hidden rounded-[26px] p-2">
-              <div className="flex items-center justify-between px-3 pb-1 pt-2"><p className="lab">Chart · 5 min</p><a href={`https://pump.fun/coin/${coin.mint}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-[13px] font-bold text-ink/55 hover:text-ink">Open on pump.fun<ExternalLink className="size-3.5" /></a></div>
+              <div className="flex items-center justify-between px-3 pb-1 pt-2"><p className="lab">Chart · 5 min</p><a href={`https://pump.fun/coin/${coin.mint}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-[13px] font-bold text-ink/75 hover:text-ink">Open on pump.fun<ExternalLink className="size-3.5" /></a></div>
               {candles.data && candles.data.length > 1 ? <Suspense fallback={<div className="h-[300px]" />}><Chart candles={candles.data} className="h-[300px]" /></Suspense>
-                : <div className="sunk m-1 flex h-[220px] items-center justify-center rounded-[20px] text-center font-mono text-[12px] font-bold uppercase tracking-[0.1em] text-ink/40">{candles.isLoading ? 'Loading candles' : 'No trades charted yet'}</div>}
+                : <div className="sunk m-1 flex h-[220px] items-center justify-center rounded-[20px] text-center font-mono text-[12px] font-bold text-ink/65">{candles.isLoading ? 'Loading candles' : 'No trades charted yet'}</div>}
             </div>
           )}
           {coin && <FeeCard person={person} />}

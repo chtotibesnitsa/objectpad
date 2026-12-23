@@ -9,13 +9,13 @@ export default function Chart({ candles, className }: { candles: Candle[]; class
     const el = box.current; if (!el) return;
     const chart = createChart(el, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: 'rgba(12,13,16,.55)', fontFamily: "'Geist Mono', monospace", fontSize: 11, attributionLogo: false },
+      layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: 'rgba(6,7,10,.75)', fontFamily: "'Onest', system-ui, sans-serif", fontSize: 11, attributionLogo: false },
       grid: { vertLines: { color: 'rgba(12,13,16,.05)' }, horzLines: { color: 'rgba(12,13,16,.05)' } },
       rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
-      crosshair: { vertLine: { color: 'rgba(12,13,16,.3)', labelBackgroundColor: '#0C0D10' }, horzLine: { color: 'rgba(12,13,16,.3)', labelBackgroundColor: '#0C0D10' } },
+      crosshair: { vertLine: { color: 'rgba(12,13,16,.3)', labelBackgroundColor: '#06070A' }, horzLine: { color: 'rgba(12,13,16,.3)', labelBackgroundColor: '#06070A' } },
       handleScale: { mouseWheel: false }, handleScroll: { vertTouchDrag: false },
     });
-    const series = chart.addSeries(CandlestickSeries, { upColor: '#12A150', downColor: '#0C0D10', borderUpColor: '#12A150', borderDownColor: '#0C0D10', wickUpColor: '#12A150', wickDownColor: '#0C0D10', priceFormat: { type: 'price', precision: 8, minMove: 0.00000001 } });
+    const series = chart.addSeries(CandlestickSeries, { upColor: '#0B9E62', downColor: '#06070A', borderUpColor: '#0B9E62', borderDownColor: '#06070A', wickUpColor: '#0B9E62', wickDownColor: '#06070A', priceFormat: { type: 'price', precision: 8, minMove: 0.00000001 } });
     series.setData(candles.map(c => ({ time: c.time as UTCTimestamp, open: c.open, high: c.high, low: c.low, close: c.close })));
     chart.timeScale().fitContent();
     return () => chart.remove();

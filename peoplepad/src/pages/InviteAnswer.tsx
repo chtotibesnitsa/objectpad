@@ -24,13 +24,13 @@ export default function InviteAnswer() {
   return (
     <div className="page flex min-h-[70vh] items-center justify-center pb-10 pt-10">
       <Liquid className="w-full max-w-xl rounded-[36px] p-6 sm:p-10">
-        {invite.isLoading ? <p role="status" className="eyebrow flex items-center gap-2.5 text-ink/50"><Spinner />Opening the invitation</p>
+        {invite.isLoading ? <p role="status" className="eyebrow flex items-center gap-2.5 text-ink/75"><Spinner />Opening the invitation</p>
           : !data ? (
-            <><p className="lab">Invitation</p><h1 className="display mt-4 text-[36px]">This link does not work.</h1><p className="mt-3 text-[16px] font-medium text-ink/60">{errorText(invite.error)}</p><Link to="/" className="press btn mt-7 min-h-12 px-6 text-[15px]">Go to PeoplePad</Link></>
+            <><p className="lab">Invitation</p><h1 className="display mt-4 text-[36px]">This link does not work.</h1><p className="mt-3 text-[16px] font-medium text-ink/75">{errorText(invite.error)}</p><Link to="/" className="press btn mt-7 min-h-12 px-6 text-[15px]">Go to PeoplePad</Link></>
           ) : declined || data.state === 'declined' ? (
-            <><p className="lab">Declined</p><h1 className="display mt-4 text-[36px]">Done. Nothing was created.</h1><p className="mt-3 text-[16px] font-medium leading-relaxed text-ink/60">No profile, image, model or coin exists for @{data.handle}. If you change your mind, you can always tokenize yourself from the home page.</p><Link to="/" className="press btn mt-7 min-h-12 px-6 text-[15px]">Go to PeoplePad</Link></>
+            <><p className="lab">Declined</p><h1 className="display mt-4 text-[36px]">Done. Nothing was created.</h1><p className="mt-3 text-[16px] font-medium leading-relaxed text-ink/75">No profile, image, model or coin exists for @{data.handle}. If you change your mind, you can always tokenize yourself from the home page.</p><Link to="/" className="press btn mt-7 min-h-12 px-6 text-[15px]">Go to PeoplePad</Link></>
           ) : data.state !== 'pending' ? (
-            <><p className="lab">Invitation</p><h1 className="display mt-4 text-[36px]">{data.state === 'accepted' ? 'Already accepted.' : 'This invitation expired.'}</h1><p className="mt-3 text-[16px] font-medium text-ink/60">{data.state === 'accepted' ? 'Continue from your profile.' : 'Ask for a new one, or start on your own.'}</p><Link to="/tokenize" className="press btn mt-7 min-h-12 px-6 text-[15px]">Tokenize myself<ArrowRight className="size-4" /></Link></>
+            <><p className="lab">Invitation</p><h1 className="display mt-4 text-[36px]">{data.state === 'accepted' ? 'Already accepted.' : 'This invitation expired.'}</h1><p className="mt-3 text-[16px] font-medium text-ink/75">{data.state === 'accepted' ? 'Continue from your profile.' : 'Ask for a new one, or start on your own.'}</p><Link to="/tokenize" className="press btn mt-7 min-h-12 px-6 text-[15px]">Tokenize myself<ArrowRight className="size-4" /></Link></>
           ) : (
             <>
               <p className="lab">Invitation for @{data.handle}</p>
@@ -45,7 +45,7 @@ export default function InviteAnswer() {
               {!me?.x ? (
                 <>
                   <button type="button" onClick={() => void withX()} disabled={!!busy || !status?.providers.x} className="press mt-7 flex min-h-[58px] w-full items-center justify-center gap-2.5 rounded-full bg-ink text-[16px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.25),0_18px_30px_-16px_rgba(12,13,16,.6)] disabled:opacity-50">{busy === 'x' ? <Spinner /> : <XLogo className="size-4" />}Sign in with X to answer</button>
-                  <p className="mt-3 text-center text-[13px] font-medium text-ink/50">{status?.providers.x ? `Only @${data.handle} can open this.` : 'X sign-in is not connected yet.'}</p>
+                  <p className="mt-3 text-center text-[13px] font-medium text-ink/75">{status?.providers.x ? `Only @${data.handle} can open this.` : 'X sign-in is not connected yet.'}</p>
                 </>
               ) : !matches ? (
                 <p className="sunk mt-7 rounded-[18px] px-4 py-3.5 text-[15px] font-bold text-ink/65">You are signed in as @{me.x.handle}. This invitation is for @{data.handle}.</p>

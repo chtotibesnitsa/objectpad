@@ -20,6 +20,8 @@ export default defineConfig({
           groups: [
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|@remix-run|@tanstack|lucide-react|clsx|tailwind-merge)[\\/]/, priority: 50 },
             { name: 'vision', test: /node_modules[\\/]@mediapipe[\\/]/, priority: 40 },
+            // The home page's liquid face needs the three.js core only; the model viewer's helpers load with the pages that use it.
+            { name: 'three-core', test: /node_modules[\\/]three[\\/](build|src)[\\/]/, priority: 35 },
             { name: 'three', test: THREE, priority: 30 },
             { name: 'solana', test: SOLANA, priority: 20 },
           ],

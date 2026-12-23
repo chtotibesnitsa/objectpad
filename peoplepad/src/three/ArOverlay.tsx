@@ -2,7 +2,7 @@ import { useEffect, useRef, type MutableRefObject } from 'react';
 import { BODY_EDGES, BODY_TRIS, PT, VIEW_TARGET_DEG, type ArFrame } from '@/lib/arScan';
 import { cn } from '@/lib/utils';
 
-const GREEN = '30,220,120';
+const GREEN = '200,222,255';
 
 /**
  * Draws the scanner's live result over the camera picture: a green low-poly mesh on faces, a triangulated skeleton on bodies
@@ -44,13 +44,13 @@ function drawFace(ctx: CanvasRenderingContext2D, f: ArFrame, X: Project, Y: Proj
   }
   ctx.lineWidth = 0.8; ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.stroke(faint);
   const alphas = [0.16, 0.3, 0.46];
-  levels.forEach((path, i) => { ctx.fillStyle = `rgba(${GREEN},${alphas[i]})`; ctx.fill(path); ctx.strokeStyle = `rgba(150,255,195,${0.45 + i * 0.2})`; ctx.stroke(path); });
+  levels.forEach((path, i) => { ctx.fillStyle = `rgba(${GREEN},${alphas[i]})`; ctx.fill(path); ctx.strokeStyle = `rgba(255,255,255,${0.45 + i * 0.2})`; ctx.stroke(path); });
 }
 
 function drawBody(ctx: CanvasRenderingContext2D, f: ArFrame, X: Project, Y: Project): void {
   const { points } = f; if (!points) return;
   const vis = (i: number): boolean => (points[i * PT + 3] ?? 0) > 0.5; const pt = (i: number): [number, number] => [X(points[i * PT]), Y(points[i * PT + 1])];
-  ctx.fillStyle = `rgba(${GREEN},.28)`; ctx.strokeStyle = 'rgba(150,255,195,.9)'; ctx.lineWidth = 1.6;
+  ctx.fillStyle = `rgba(${GREEN},.28)`; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.6;
   for (const [a, b, c] of BODY_TRIS) {
     if (!vis(a) || !vis(b) || !vis(c)) continue;
     const [ax, ay] = pt(a); const [bx, by] = pt(b); const [cx, cy] = pt(c);
@@ -74,7 +74,7 @@ function drawObject(ctx: CanvasRenderingContext2D, f: ArFrame, X: Project, Y: Pr
     for (let k = 0; k < spokes; k++) {
       const p1 = pos(ring, k); const p2 = pos(ring, k + 1); const q1 = pos(ring - 1, k);
       ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(q1[0], q1[1]); ctx.closePath();
-      ctx.fillStyle = `rgba(${GREEN},${((k + ring) % 3 === 0 ? 0.26 : 0.12) + pulse * 0.08})`; ctx.fill(); ctx.strokeStyle = 'rgba(150,255,195,.55)'; ctx.stroke();
+      ctx.fillStyle = `rgba(${GREEN},${((k + ring) % 3 === 0 ? 0.26 : 0.12) + pulse * 0.08})`; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.stroke();
       if (ring > 1) { const q2 = pos(ring - 1, k + 1); ctx.beginPath(); ctx.moveTo(p2[0], p2[1]); ctx.lineTo(q2[0], q2[1]); ctx.lineTo(q1[0], q1[1]); ctx.closePath(); ctx.fillStyle = `rgba(${GREEN},.1)`; ctx.fill(); ctx.stroke(); }
     }
   }

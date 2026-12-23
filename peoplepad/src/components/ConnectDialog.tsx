@@ -10,7 +10,7 @@ import { Dialog, ErrorNote, Spinner } from './ui';
 const XLogo = ({ className }: { className?: string }) => <svg viewBox="0 0 24 24" aria-hidden className={className} fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>;
 export { XLogo };
 
-const WALLET_TINT: Record<string, string> = { phantom: '#AB9FF2', solflare: '#FFC62E', backpack: '#E33E3F', preview: '#12A150' };
+const WALLET_TINT: Record<string, string> = { phantom: '#AB9FF2', solflare: '#FFC62E', backpack: '#E33E3F', preview: '#06070A' };
 
 /** Sign-in sheet: a Solana wallet (free signature) or X. Opened from anywhere with `session.openConnect(true)`. */
 export function ConnectDialog() {
@@ -45,8 +45,8 @@ export function ConnectDialog() {
         {IS_MOBILE && !installed.length && (
           <a href={phantomDeepLink()} className="press raised flex items-center gap-3.5 rounded-[20px] p-3">
             <span className="flex size-11 items-center justify-center rounded-[14px] text-white" style={{ background: WALLET_TINT.phantom }}><Smartphone className="size-5" /></span>
-            <span className="flex-1"><span className="block text-[15px] font-bold">Open in Phantom</span><span className="block text-[13px] font-medium text-ink/55">Continues inside the Phantom app</span></span>
-            <ArrowUpRight className="size-4 text-ink/40" />
+            <span className="flex-1"><span className="block text-[15px] font-bold">Open in Phantom</span><span className="block text-[13px] font-medium text-ink/75">Continues inside the Phantom app</span></span>
+            <ArrowUpRight className="size-4 text-ink/65" />
           </a>
         )}
         {preview && <WalletRow option={preview} busy={busy === 'preview'} disabled={!!busy} onClick={() => void pick(preview)} note="Preview only" icon={<FlaskConical className="size-5" />} line="A throwaway key made in this browser. No funds, no install." />}
@@ -54,22 +54,22 @@ export function ConnectDialog() {
           <a key={o.id} href={o.install} target="_blank" rel="noreferrer" className="press flex items-center gap-3.5 rounded-[20px] p-3 shadow-[inset_0_0_0_1.5px_rgba(12,13,16,.1)] transition-colors hover:bg-white/60">
             <span className="flex size-11 items-center justify-center rounded-[14px] font-display text-[18px] font-extrabold text-white opacity-80" style={{ background: WALLET_TINT[o.id] }}>{o.name[0]}</span>
             <span className="flex-1 text-[15px] font-bold text-ink/70">{o.name}</span>
-            <span className="spec !text-ink/45">Install</span><ArrowUpRight className="size-4 text-ink/40" />
+            <span className="spec !text-ink/65">Install</span><ArrowUpRight className="size-4 text-ink/65" />
           </a>
         ))}
       </div>
       {!needsWallet && session.status?.providers.x && (
         <>
-          <div className="my-5 flex items-center gap-3"><span className="rule flex-1" /><span className="spec !text-ink/40">or</span><span className="rule flex-1" /></div>
+          <div className="my-5 flex items-center gap-3"><span className="rule flex-1" /><span className="spec !text-ink/65">or</span><span className="rule flex-1" /></div>
           {isPreview && <input value={handle} onChange={e => setHandle(e.target.value)} placeholder="Preview: type any X handle" aria-label="X handle for the preview" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="mb-2.5 w-full" />}
           <button type="button" onClick={() => void withX()} disabled={!!busy} className="press flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full bg-ink text-[15px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.25),0_18px_30px_-16px_rgba(12,13,16,.6)]">
             {busy === 'x' ? <Spinner /> : <XLogo className="size-4" />}Continue with X
           </button>
-          <p className="mt-2.5 text-center text-[13px] font-medium text-ink/50">X sign-in is how invited people confirm it is really them.</p>
+          <p className="mt-2.5 text-center text-[13px] font-medium text-ink/75">X sign-in is how invited people confirm it is really them.</p>
         </>
       )}
       <ErrorNote className="mt-4">{error}</ErrorNote>
-      <p className="mt-5 flex items-start gap-2 text-[13px] font-medium leading-relaxed text-ink/50"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-up" />PeoplePad never sees your keys. Every transaction is shown in your wallet before you approve it.</p>
+      <p className="mt-5 flex items-start gap-2 text-[13px] font-medium leading-relaxed text-ink/75"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-up" />PeoplePad never sees your keys. Every transaction is shown in your wallet before you approve it.</p>
     </Dialog>
   );
 }
@@ -78,8 +78,8 @@ function WalletRow({ option, busy, disabled, onClick, note, icon, line }: { opti
   return (
     <button type="button" onClick={onClick} disabled={disabled} className="press raised lift flex w-full items-center gap-3.5 rounded-[20px] p-3 text-left">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] font-display text-[18px] font-extrabold text-white" style={{ background: WALLET_TINT[option.id] }}>{icon ?? option.name[0]}</span>
-      <span className="min-w-0 flex-1"><span className="block text-[15px] font-bold">{option.name}</span>{line && <span className="block text-[13px] font-medium leading-snug text-ink/55">{line}</span>}</span>
-      {busy ? <Spinner /> : <span className="spec flex items-center gap-1.5 !text-ink/55"><i className="size-1.5 rounded-full bg-up" />{note}</span>}
+      <span className="min-w-0 flex-1"><span className="block text-[15px] font-bold">{option.name}</span>{line && <span className="block text-[13px] font-medium leading-snug text-ink/75">{line}</span>}</span>
+      {busy ? <Spinner /> : <span className="spec flex items-center gap-1.5 !text-ink/75"><i className="size-1.5 rounded-full bg-up" />{note}</span>}
     </button>
   );
 }

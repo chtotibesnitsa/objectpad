@@ -40,7 +40,7 @@ function Panel({ title, lead, children, eyebrow }: { title: string; lead?: React
     <Liquid className="slide-in rounded-[34px] p-5 sm:p-8 lg:p-10">
       <p className="lab">{eyebrow}</p>
       <h1 className="display mt-4 text-[34px] sm:text-[44px]">{title}</h1>
-      {lead && <p className="mt-3 max-w-2xl text-[16.5px] font-medium leading-relaxed text-ink/60">{lead}</p>}
+      {lead && <p className="mt-3 max-w-2xl text-[16.5px] font-medium leading-relaxed text-ink/75">{lead}</p>}
       <div className="mt-7">{children}</div>
     </Liquid>
   );
@@ -56,7 +56,7 @@ function SignIn() {
     <Panel eyebrow="Step 1 of 6" title="Sign in to start" lead="Your profile belongs to your wallet. The same wallet creates your coin at the end, which is why pump.fun pays the creator fees to you.">
       <div className="flex flex-wrap items-center gap-3">
         <Primary onClick={() => session.openConnect(true)}><Wallet className="size-5" />Sign in</Primary>
-        <p className="flex items-center gap-2 text-[14px] font-semibold text-ink/55"><ShieldCheck className="size-4 text-up" />A free signature. It never moves funds.</p>
+        <p className="flex items-center gap-2 text-[14px] font-semibold text-ink/75"><ShieldCheck className="size-4 text-up" />A free signature. It never moves funds.</p>
       </div>
     </Panel>
   );
@@ -80,7 +80,7 @@ function Consent({ onSaved }: { onSaved: (p: PersonDraft) => void }) {
             <label className={cn('press flex cursor-pointer items-start gap-4 rounded-[22px] p-4 transition-shadow', checked[c.id] ? 'raised' : 'shadow-[inset_0_0_0_1.5px_rgba(12,13,16,.12)]')}>
               <input type="checkbox" className="peer sr-only" checked={!!checked[c.id]} onChange={e => setChecked(v => ({ ...v, [c.id]: e.target.checked }))} />
               <span className={cn('mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full transition-all duration-300 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink', checked[c.id] ? 'scale-100 bg-up text-white' : 'sunk text-transparent')}><Check className="size-4" strokeWidth={3.5} /></span>
-              <span><span className="block text-[17px] font-extrabold">{c.title}</span><span className="mt-1 block text-[14.5px] font-medium leading-relaxed text-ink/60">{c.line}</span></span>
+              <span><span className="block text-[17px] font-extrabold">{c.title}</span><span className="mt-1 block text-[14.5px] font-medium leading-relaxed text-ink/75">{c.line}</span></span>
             </label>
           </li>
         ))}
@@ -112,7 +112,7 @@ function Scan({ person, onSaved, onNext }: { person: PersonDraft; onSaved: (p: P
           </ul>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Primary onClick={onNext} disabled={!person.photos.face}>{person.photos.body ? 'Create my set' : 'Continue'}<ArrowRight className="size-5 opacity-70" /></Primary>
-            {person.photos.face && !person.photos.body && <span className="text-[14px] font-semibold text-ink/50">Full body is optional.</span>}
+            {person.photos.face && !person.photos.body && <span className="text-[14px] font-semibold text-ink/75">Full body is optional.</span>}
           </div>
         </div>
       </div>
@@ -146,14 +146,14 @@ function ModelBuilder({ person, onSaved, className }: { person: PersonDraft; onS
           {building ? (
             <>
               <div className="track live mt-5"><span style={{ width: `${Math.max(4, model?.progress ?? 0)}%` }} /></div>
-              <p className="mt-3 text-[14.5px] font-medium text-ink/60"><span className="tnum font-mono font-extrabold text-ink">{model?.progress ?? 0}%</span> · This takes a couple of minutes. You can keep going and it will finish on its own.</p>
+              <p className="mt-3 text-[14.5px] font-medium text-ink/75"><span className="tnum font-mono font-extrabold text-ink">{model?.progress ?? 0}%</span> · This takes a couple of minutes. You can keep going and it will finish on its own.</p>
             </>
           ) : (
             <>
-              <p className="mt-3 text-[15px] font-medium leading-relaxed text-ink/60">{model?.state === 'ready' ? 'Drag to turn it. It shows on your page next to your coin.' : model?.state === 'failed' ? model.error : source ? `Built from your ${MEDIA_LABEL[source].title.toLowerCase()} image. You get ${model ? model.attemptsLeft : 3} builds.` : 'Generate an image first.'}</p>
+              <p className="mt-3 text-[15px] font-medium leading-relaxed text-ink/75">{model?.state === 'ready' ? 'Drag to turn it. It shows on your page next to your coin.' : model?.state === 'failed' ? model.error : source ? `Built from your ${MEDIA_LABEL[source].title.toLowerCase()} image. You get ${model ? model.attemptsLeft : 3} builds.` : 'Generate an image first.'}</p>
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 <button type="button" onClick={() => void build()} disabled={!source || modelBusy || !providers?.mesh || (model ? model.attemptsLeft <= 0 : false)} className="press btn min-h-12 px-5 text-[14.5px]">{modelBusy ? <Spinner /> : <Box className="size-4" />}{model?.state === 'ready' ? 'Rebuild' : 'Build it'}</button>
-                {!providers?.mesh && <span className="text-[13.5px] font-semibold text-ink/55">The 3D engine is not connected yet.</span>}
+                {!providers?.mesh && <span className="text-[13.5px] font-semibold text-ink/75">The 3D engine is not connected yet.</span>}
               </div>
               <ErrorNote className="mt-4">{error}</ErrorNote>
             </>
@@ -178,7 +178,7 @@ function Create({ person, onSaved, onNext }: { person: PersonDraft; onSaved: (p:
       {!any && (
         <div className="mb-6 flex flex-wrap items-center gap-3">
           <Primary onClick={() => void all()} busy={busy === 'all'} disabled={!providers?.images}><Sparkles className="size-5" />Generate my set</Primary>
-          {!providers?.images && <span className="text-[14px] font-semibold text-ink/55">The image engine is not connected yet.</span>}
+          {!providers?.images && <span className="text-[14px] font-semibold text-ink/75">The image engine is not connected yet.</span>}
         </div>
       )}
       <div className="grid gap-4 sm:grid-cols-3">
@@ -203,7 +203,7 @@ function Create({ person, onSaved, onNext }: { person: PersonDraft; onSaved: (p:
       <ErrorNote className="mt-4">{error}</ErrorNote>
       <div className="mt-7 flex flex-wrap items-center gap-3">
         <Primary onClick={onNext} disabled={!any || !!busy}>Set up my coin<ArrowRight className="size-5 opacity-70" /></Primary>
-        {any && !model && <span className="text-[14px] font-semibold text-ink/50">The 3D double is optional and can be built after launch.</span>}
+        {any && !model && <span className="text-[14px] font-semibold text-ink/75">The 3D double is optional and can be built after launch.</span>}
       </div>
     </Panel>
   );
@@ -232,10 +232,10 @@ function Coin({ person, onSaved, onNext }: { person: PersonDraft; onSaved: (p: P
           <div className="field"><label htmlFor="pp-name">Name</label><input id="pp-name" value={name} onChange={e => setName(e.target.value)} maxLength={40} placeholder="Your name" autoComplete="name" /></div>
           <div className="field">
             <label htmlFor="pp-ticker">Ticker</label>
-            <div className="relative"><span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-mono text-[17px] font-extrabold text-ink/40">$</span><input id="pp-ticker" value={shown} onChange={e => { setTouched(true); setTicker(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10)); }} className="w-full !pl-8 font-mono !font-extrabold uppercase" autoCapitalize="characters" autoCorrect="off" spellCheck={false} /></div>
-            <p className="text-[13px] font-medium text-ink/50">2 to 10 letters or numbers.</p>
+            <div className="relative"><span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-mono text-[17px] font-extrabold text-ink/65">$</span><input id="pp-ticker" value={shown} onChange={e => { setTouched(true); setTicker(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10)); }} className="w-full !pl-8 font-mono !font-extrabold" autoCapitalize="characters" autoCorrect="off" spellCheck={false} /></div>
+            <p className="text-[13px] font-medium text-ink/75">2 to 10 letters or numbers.</p>
           </div>
-          <div className="field"><label htmlFor="pp-bio">One line about you <span className="font-medium text-ink/40">(optional)</span></label><textarea id="pp-bio" value={bio} onChange={e => setBio(e.target.value)} maxLength={280} rows={3} placeholder="What should holders know?" /><p className="tnum text-right font-mono text-[12px] font-bold text-ink/40">{bio.length}/280</p></div>
+          <div className="field"><label htmlFor="pp-bio">One line about you <span className="font-medium text-ink/65">(optional)</span></label><textarea id="pp-bio" value={bio} onChange={e => setBio(e.target.value)} maxLength={280} rows={3} placeholder="What should holders know?" /><p className="tnum text-right font-mono text-[12px] font-bold text-ink/65">{bio.length}/280</p></div>
           <fieldset>
             <legend className="text-sm font-semibold">Coin picture</legend>
             <div className="mt-2.5 flex gap-3">
@@ -262,7 +262,7 @@ function Coin({ person, onSaved, onNext }: { person: PersonDraft; onSaved: (p: P
               </div>
             )}
           </div>
-          <p className="text-[13.5px] font-medium leading-relaxed text-ink/55">
+          <p className="text-[13.5px] font-medium leading-relaxed text-ink/75">
             {mode === 'cashback' ? 'Cashback is fixed at launch and cannot be changed later. You will not receive creator fees.' : platform || mode === 'split' ? 'After launch you sign one more transaction that writes this split into pump.fun. Until then, all creator fees go to your wallet.' : 'pump.fun pays creator fees to the wallet that creates the coin. That is you.'}
           </p>
         </div>
@@ -321,7 +321,7 @@ function Launch({ person, onSaved, onBack }: { person: PersonDraft; onSaved: (p:
         <div className="raised rounded-[28px] p-2">
           <div className="mirror relative aspect-square overflow-hidden rounded-[22px]">{image && <img src={image} alt="" className="absolute inset-0 size-full object-cover" />}</div>
           <div className="flex items-center justify-between gap-3 p-4">
-            <span className="min-w-0"><span className="display block truncate text-[24px]">{person.displayName}</span><span className="font-mono text-[14px] font-extrabold text-ink/50">${person.ticker}</span></span>
+            <span className="min-w-0"><span className="display block truncate text-[24px]">{person.displayName}</span><span className="font-mono text-[14px] font-extrabold text-ink/75">${person.ticker}</span></span>
             <span className="chip">pump.fun</span>
           </div>
         </div>
@@ -330,18 +330,18 @@ function Launch({ person, onSaved, onBack }: { person: PersonDraft; onSaved: (p:
             {lines.map((l, i) => {
               const at = order.indexOf(phase); const done = at > i; const active = at === i;
               return (
-                <li key={l.id} className={cn('flex items-center gap-3.5 rounded-[18px] px-4 py-3.5 text-[15px] font-bold transition-all duration-300', active ? 'raised' : 'sunk', !active && !done && 'text-ink/55')}>
-                  <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-[12px] font-extrabold', done ? 'bg-up text-white' : active ? 'bg-ink text-white' : 'bg-white text-ink/50 shadow-[0_0_0_1px_rgba(12,13,16,.1)]')}>{done ? <Check className="size-3.5" strokeWidth={3.5} /> : active ? <Spinner className="size-3.5" /> : i + 1}</span>
+                <li key={l.id} className={cn('flex items-center gap-3.5 rounded-[18px] px-4 py-3.5 text-[15px] font-bold transition-all duration-300', active ? 'raised' : 'sunk', !active && !done && 'text-ink/75')}>
+                  <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-[12px] font-extrabold', done ? 'bg-up text-white' : active ? 'bg-ink text-white' : 'bg-white text-ink/75 shadow-[0_0_0_1px_rgba(12,13,16,.1)]')}>{done ? <Check className="size-3.5" strokeWidth={3.5} /> : active ? <Spinner className="size-3.5" /> : i + 1}</span>
                   {l.text}
                 </li>
               );
             })}
-            {needsSplit && <li className="sunk flex items-center gap-3.5 rounded-[18px] px-4 py-3.5 text-[15px] font-bold text-ink/55"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white font-mono text-[12px] font-extrabold text-ink/50 shadow-[0_0_0_1px_rgba(12,13,16,.1)]">4</span>Then you sign the fee split</li>}
+            {needsSplit && <li className="sunk flex items-center gap-3.5 rounded-[18px] px-4 py-3.5 text-[15px] font-bold text-ink/75"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white font-mono text-[12px] font-extrabold text-ink/75 shadow-[0_0_0_1px_rgba(12,13,16,.1)]">4</span>Then you sign the fee split</li>}
           </ol>
           <div className="field max-w-[300px]">
-            <label htmlFor="pp-buy">Buy some of your own coin at launch <span className="font-medium text-ink/40">(optional)</span></label>
-            <div className="relative"><input id="pp-buy" inputMode="decimal" value={buy} onChange={e => setBuy(e.target.value.replace(/[^0-9.]/g, '').slice(0, 6))} disabled={working} className="w-full !pr-16 font-mono !font-extrabold" /><span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 font-mono text-[14px] font-extrabold text-ink/45">SOL</span></div>
-            <p className="text-[13px] font-medium text-ink/50">0 to 20 SOL. Creating a coin on pump.fun costs a small network fee.</p>
+            <label htmlFor="pp-buy">Buy some of your own coin at launch <span className="font-medium text-ink/65">(optional)</span></label>
+            <div className="relative"><input id="pp-buy" inputMode="decimal" value={buy} onChange={e => setBuy(e.target.value.replace(/[^0-9.]/g, '').slice(0, 6))} disabled={working} className="w-full !pr-16 font-mono !font-extrabold" /><span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 font-mono text-[14px] font-extrabold text-ink/65">SOL</span></div>
+            <p className="text-[13px] font-medium text-ink/75">0 to 20 SOL. Creating a coin on pump.fun costs a small network fee.</p>
           </div>
           <ErrorNote>{error}</ErrorNote>
           {!me?.wallet ? (
@@ -355,7 +355,7 @@ function Launch({ person, onSaved, onBack }: { person: PersonDraft; onSaved: (p:
               {!working && <button type="button" onClick={onBack} className="press btn-ghost min-h-12 px-5 text-[14.5px]"><ArrowLeft className="size-4" />Edit</button>}
             </div>
           )}
-          {status?.preview && <p className="text-[13.5px] font-semibold text-ink/50">Preview build: this launch is simulated and no transaction is sent.</p>}
+          {status?.preview && <p className="text-[13.5px] font-semibold text-ink/75">Preview build: this launch is simulated and no transaction is sent.</p>}
         </div>
       </div>
     </Panel>
@@ -387,10 +387,10 @@ function Live({ person, onSaved }: { person: PersonDraft; onSaved: (p: PersonDra
         <div>
           <p className="lab"><PartyPopper className="size-4" />{coin.preview ? 'Preview launch' : 'On Solana'}</p>
           <h1 className="display-wide mt-4 text-[44px] sm:text-[64px]">${person.ticker} is live.</h1>
-          <p className="mt-4 max-w-xl text-[17px] font-medium leading-relaxed text-ink/60">{coin.preview ? 'This was a simulated launch on the preview build. Nothing was created on-chain.' : `${person.displayName}, you are tokenized. Share your page so people can find the real you.`}</p>
+          <p className="mt-4 max-w-xl text-[17px] font-medium leading-relaxed text-ink/75">{coin.preview ? 'This was a simulated launch on the preview build. Nothing was created on-chain.' : `${person.displayName}, you are tokenized. Share your page so people can find the real you.`}</p>
           <div className="mt-6 flex flex-wrap items-center gap-2.5">
             <CopyChip value={coin.mint} label="Contract address">CA {shortAddress(coin.mint, 6)}</CopyChip>
-            {!coin.preview && <a href={`https://pump.fun/coin/${coin.mint}`} target="_blank" rel="noreferrer" className="press chip normal-case">pump.fun<ExternalLink className="size-3.5 opacity-55" /></a>}
+            {!coin.preview && <a href={`https://pump.fun/coin/${coin.mint}`} target="_blank" rel="noreferrer" className="press chip">pump.fun<ExternalLink className="size-3.5 opacity-55" /></a>}
           </div>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Link to={`/p/${person.slug}`} className="press cta-hero min-h-[60px] px-7 text-[16.5px]">Open my page<ArrowRight className="size-5 opacity-70" /></Link>
@@ -399,8 +399,8 @@ function Live({ person, onSaved }: { person: PersonDraft; onSaved: (p: PersonDra
           {split?.needed && split.shareholders && (
             <div className="sunk mt-7 rounded-[24px] p-5">
               <p className="text-[16px] font-extrabold">One more signature: your fee split</p>
-              <p className="mt-1.5 text-[14.5px] font-medium leading-relaxed text-ink/60">Right now all creator fees go to your wallet. Sign once to write the split you chose into pump.fun. It can only be set one time.</p>
-              <ul className="mt-4 grid gap-1.5 font-mono text-[13px] font-bold">{split.shareholders.map(s => <li key={s.address} className="flex justify-between gap-4"><span className="text-ink/60">{s.address === session.me?.wallet ? 'You' : shortAddress(s.address, 5)}</span><span className="tnum">{pct(s.bps)}</span></li>)}</ul>
+              <p className="mt-1.5 text-[14.5px] font-medium leading-relaxed text-ink/75">Right now all creator fees go to your wallet. Sign once to write the split you chose into pump.fun. It can only be set one time.</p>
+              <ul className="mt-4 grid gap-1.5 font-mono text-[13px] font-bold">{split.shareholders.map(s => <li key={s.address} className="flex justify-between gap-4"><span className="text-ink/75">{s.address === session.me?.wallet ? 'You' : shortAddress(s.address, 5)}</span><span className="tnum">{pct(s.bps)}</span></li>)}</ul>
               <ErrorNote className="mt-4">{error}</ErrorNote>
               <button type="button" onClick={() => void sign()} disabled={busy} className="press btn mt-4 min-h-12 px-5 text-[14.5px]">{busy ? <Spinner /> : <Wallet className="size-4" />}Sign the fee split</button>
             </div>
@@ -451,8 +451,8 @@ export default function Tokenize() {
               const done = i < reachedIndex; const active = s.id === current; const open = i <= reachedIndex && (s.id !== 'signin' || !me);
               return (
                 <li key={s.id} className="flex-1 sm:flex-none">
-                  <button type="button" disabled={!open} onClick={() => go(s.id)} aria-current={active ? 'step' : undefined} className={cn('press flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 py-2.5 text-[13px] font-bold transition-all duration-300 sm:px-4', active ? 'bg-white text-ink shadow-[0_0_0_1px_rgba(12,13,16,.1),0_8px_16px_-10px_rgba(20,24,40,.5)]' : done ? 'text-ink/70' : 'text-ink/35')}>
-                    <span className={cn('flex size-5 items-center justify-center rounded-full font-mono text-[10.5px] font-extrabold', done ? 'bg-up text-white' : active ? 'bg-ink text-white' : 'bg-ink/10')}>{done ? <Check className="size-3" strokeWidth={4} /> : i + 1}</span>
+                  <button type="button" disabled={!open} onClick={() => go(s.id)} aria-current={active ? 'step' : undefined} className={cn('press flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 py-2.5 text-[13px] font-bold transition-all duration-300 sm:px-4', active ? 'bg-white text-ink shadow-[0_0_0_1px_rgba(12,13,16,.1),0_8px_16px_-10px_rgba(20,24,40,.5)]' : done ? 'text-ink/70' : 'text-ink/65')}>
+                    <span className={cn('flex size-5 items-center justify-center rounded-full font-mono text-[12px] font-extrabold', done ? 'bg-up text-white' : active ? 'bg-ink text-white' : 'bg-ink/10')}>{done ? <Check className="size-3" strokeWidth={4} /> : i + 1}</span>
                     <span className={cn(!active && 'hidden sm:inline')}>{s.label}</span>
                   </button>
                 </li>
@@ -462,7 +462,7 @@ export default function Tokenize() {
         </nav>
       )}
       {loading || starting ? (
-        <Liquid className="flex min-h-[320px] items-center justify-center rounded-[34px]"><span role="status" className="eyebrow flex items-center gap-2.5 text-ink/50"><Spinner />Loading your profile</span></Liquid>
+        <Liquid className="flex min-h-[320px] items-center justify-center rounded-[34px]"><span role="status" className="eyebrow flex items-center gap-2.5 text-ink/75"><Spinner />Loading your profile</span></Liquid>
       ) : error ? (
         <Liquid className="rounded-[34px] p-8"><ErrorNote>{error}</ErrorNote><button type="button" onClick={() => setError(null)} className="press btn mt-4 min-h-11 px-5 text-[14px]">Try again</button></Liquid>
       ) : !me || !person ? <SignIn />
@@ -473,7 +473,7 @@ export default function Tokenize() {
         : current === 'coin' ? <Coin person={person} onSaved={saved} onNext={() => go('launch')} />
         : current === 'launch' ? <Launch person={person} onSaved={saved} onBack={() => go('coin')} />
         : <SignIn />}
-      {person && !live && person.relationship === 'invited' && person.invitedBy && <p className="mt-4 px-2 text-[14px] font-semibold text-ink/50">You were invited by {person.invitedBy.name}. This profile is yours, and so is the choice to launch.</p>}
+      {person && !live && person.relationship === 'invited' && person.invitedBy && <p className="mt-4 px-2 text-[14px] font-semibold text-ink/75">You were invited by {person.invitedBy.name}. This profile is yours, and so is the choice to launch.</p>}
     </div>
   );
 }

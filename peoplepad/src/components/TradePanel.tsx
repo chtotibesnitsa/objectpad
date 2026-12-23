@@ -37,23 +37,23 @@ export function TradePanel({ coin, className }: { coin: CoinView; className?: st
   if (coin.preview) return (
     <div className={cn('sunk rounded-[26px] p-5', className)}>
       <p className="text-[16px] font-extrabold">Trading is off for this coin</p>
-      <p className="mt-1.5 text-[14.5px] font-medium leading-relaxed text-ink/60">It was launched on the preview build, so it does not exist on Solana and has no price.</p>
+      <p className="mt-1.5 text-[14.5px] font-medium leading-relaxed text-ink/75">It was launched on the preview build, so it does not exist on Solana and has no price.</p>
     </div>
   );
   return (
     <div className={cn('raised rounded-[28px] p-4 sm:p-5', className)}>
       <div className="flex items-center justify-between gap-3">
         <Seg label="Buy or sell" value={side} onChange={flip} options={[{ id: 'buy', label: 'Buy' }, { id: 'sell', label: 'Sell' }]} />
-        <a href={`https://pump.fun/coin/${coin.mint}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-[13px] font-bold text-ink/55 hover:text-ink">pump.fun<ExternalLink className="size-3.5" /></a>
+        <a href={`https://pump.fun/coin/${coin.mint}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-[13px] font-bold text-ink/75 hover:text-ink">pump.fun<ExternalLink className="size-3.5" /></a>
       </div>
       <div className="relative mt-4">
         <label htmlFor="pp-amount" className="sr-only">{side === 'buy' ? 'Amount in SOL' : `Amount of ${coin.symbol}`}</label>
         <input id="pp-amount" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, '').slice(0, 14))} className="tnum h-[68px] w-full !rounded-[22px] !pr-24 font-mono !text-[26px] !font-extrabold" />
-        <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 font-mono text-[15px] font-extrabold text-ink/45">{side === 'buy' ? 'SOL' : coin.symbol}</span>
+        <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 font-mono text-[15px] font-extrabold text-ink/65">{side === 'buy' ? 'SOL' : coin.symbol}</span>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {(side === 'buy' ? BUY_PRESETS : SELL_PRESETS).map(p => <button key={p} type="button" onClick={() => setAmount(p)} aria-pressed={amount === p} className={cn('press chip', amount === p && '!bg-ink !text-white')}>{side === 'buy' ? `${p} SOL` : compact(p)}</button>)}
-        <span className="ml-auto flex items-center gap-2 text-[12.5px] font-bold text-ink/50"><ArrowDownUp className="size-3.5" />Slippage
+        <span className="ml-auto flex items-center gap-2 text-[12.5px] font-bold text-ink/75"><ArrowDownUp className="size-3.5" />Slippage
           <select aria-label="Slippage tolerance" value={slippage} onChange={e => setSlippage(e.target.value as '1' | '3' | '5')} className="!rounded-full !px-3 !py-1.5 font-mono !text-[12.5px] !font-extrabold"><option value="1">1%</option><option value="3">3%</option><option value="5">5%</option></select>
         </span>
       </div>
@@ -66,7 +66,7 @@ export function TradePanel({ coin, className }: { coin: CoinView; className?: st
           {busy && <Spinner />}{busy ? 'Approve in your wallet' : `${side === 'buy' ? 'Buy' : 'Sell'} $${coin.symbol}`}
         </button>
       )}
-      <p className="mt-3 text-center text-[12.5px] font-medium text-ink/45">Your wallet shows the exact amounts before you approve. Coins can go to zero.</p>
+      <p className="mt-3 text-center text-[12.5px] font-medium text-ink/65">Your wallet shows the exact amounts before you approve. Coins can go to zero.</p>
     </div>
   );
 }

@@ -35,7 +35,7 @@ export default function Viewer({ src, className, label = '3D double', controls =
   const { reducedMotion } = usePreferences();
   const wrap = useRef<HTMLDivElement>(null); const visible = useInView(wrap, '80px');
   const [rotate, setRotate] = useState<boolean>(!reducedMotion); const [wireframe, setWireframe] = useState<boolean>(false);
-  const note = (text: string) => <div role="status" className="absolute inset-0 flex items-center justify-center px-6 text-center font-mono text-[12px] font-bold uppercase tracking-[0.1em] text-ink/45">{text}</div>;
+  const note = (text: string) => <div role="status" className="absolute inset-0 flex items-center justify-center px-6 text-center font-mono text-[12px] font-bold text-ink/65">{text}</div>;
   return (
     <div ref={wrap} className={cn('mirror relative overflow-hidden', className)}>
       <div className="scan-grid pointer-events-none absolute inset-0" aria-hidden />

@@ -21,7 +21,7 @@ function ScrollToTop() {
   return null;
 }
 
-const Loading = () => <div className="page flex min-h-[60vh] items-center justify-center"><span role="status" className="eyebrow text-ink/50">Loading<span className="build-dots" /></span></div>;
+const Loading = () => <div className="page flex min-h-[60vh] items-center justify-center"><span role="status" className="eyebrow text-ink/75">Loading<span className="build-dots" /></span></div>;
 
 export default function App() {
   return (

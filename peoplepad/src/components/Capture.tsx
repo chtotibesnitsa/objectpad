@@ -126,7 +126,7 @@ export function Capture({ view, existing, busy, onPhoto }: { view: PhotoView; ex
               </button>
               <button type="button" onClick={stop} aria-label="Close camera" className="press flex h-12 items-center justify-center rounded-full bg-black/50 px-4 text-[13px] font-bold text-white backdrop-blur">Close</button>
             </div>
-            <span className="absolute bottom-[104px] left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] text-white/70"><Triangle className="size-3 text-[#2EE584]" />{ar.status === 'loading' ? 'Loading tracker' : ar.status === 'ready' ? `${ar.info.label || 'Tracking'} · on device` : ar.status === 'error' ? 'Tracker off · use the button' : 'Tracker'}</span>
+            <span className="absolute bottom-[104px] left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap font-mono text-[12px] font-bold text-white/70"><Triangle className="size-3 text-[#2EE584]" />{ar.status === 'loading' ? 'Loading tracker' : ar.status === 'ready' ? `${ar.info.label || 'Tracking'} · on device` : ar.status === 'error' ? 'Tracker off · use the button' : 'Tracker'}</span>
           </>
         ) : existing ? (
           <>
@@ -138,7 +138,7 @@ export function Capture({ view, existing, busy, onPhoto }: { view: PhotoView; ex
           </>
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 px-8 text-center text-white">
-            <div className="viewfinder pointer-events-none absolute inset-5 !text-white/35"><span /><span /><span /><span /></div>
+            <div className="viewfinder pointer-events-none absolute inset-5 !text-white/75"><span /><span /><span /><span /></div>
             <div className="sweep-line !left-[12%] !right-[12%]" aria-hidden />
             <span className="flex size-16 items-center justify-center rounded-full bg-white/10 shadow-[inset_0_0_0_1.5px_rgba(255,255,255,.25)]"><Camera className="size-7" /></span>
             <p className="max-w-[280px] text-[15px] font-medium leading-relaxed text-white/75">{cam === 'denied' ? 'Camera access is blocked for this site. Allow it in your browser settings, or upload a photo.' : cam === 'none' ? 'No camera was found on this device. Upload a photo instead.' : copy.idle}</p>
@@ -149,7 +149,7 @@ export function Capture({ view, existing, busy, onPhoto }: { view: PhotoView; ex
       </div>
       <div className="mx-auto mt-4 flex max-w-[460px] flex-wrap items-center justify-between gap-3">
         <button type="button" onClick={() => file.current?.click()} disabled={busy} className="press btn-ghost min-h-11 px-4 text-[14px]"><ImagePlus className="size-4" />Upload a photo instead</button>
-        <span className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-ink/45">Location data is removed</span>
+        <span className="font-mono text-[12.5px] font-bold text-ink/65">Location data is removed</span>
         <input ref={file} type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
       </div>
       {error && <p role="alert" className="slide-in mx-auto mt-3 max-w-[460px] rounded-2xl bg-down/10 px-4 py-3 text-[14px] font-semibold text-[#B4232A] shadow-[inset_0_0_0_1px_rgba(229,72,77,.25)]">{error}</p>}

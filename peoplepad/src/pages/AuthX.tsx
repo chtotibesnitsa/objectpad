@@ -21,8 +21,8 @@ export default function AuthX() {
     <div className="page flex min-h-dvh items-center justify-center">
       <Liquid className="w-full max-w-md rounded-[34px] p-8 text-center">
         <Mark size={56} className="mx-auto" />
-        {error ? (<><h1 className="display mt-5 text-[28px]">X sign-in did not finish</h1><p className="mt-3 text-[15.5px] font-medium text-ink/60">{error}</p><Link to="/" className="press btn mt-6 min-h-12 px-6 text-[15px]">Back to PeoplePad</Link></>)
-          : <p role="status" className="eyebrow mt-6 flex items-center justify-center gap-2.5 text-ink/55"><Spinner />Signing you in</p>}
+        {error ? (<><h1 className="display mt-5 text-[28px]">X sign-in did not finish</h1><p className="mt-3 text-[15.5px] font-medium text-ink/75">{error}</p><Link to="/" className="press btn mt-6 min-h-12 px-6 text-[15px]">Back to PeoplePad</Link></>)
+          : <p role="status" className="eyebrow mt-6 flex items-center justify-center gap-2.5 text-ink/75"><Spinner />Signing you in</p>}
       </Liquid>
     </div>
   );
